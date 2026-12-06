@@ -7,7 +7,7 @@
   Type: Specification
   Assigned: ?
   License: BSD-2-Clause
-  Version: 0.11.0
+  Version: 0.11.1
   Requires: 361
 ```
 
@@ -289,7 +289,8 @@ The main trade-off is that the cap falls in discrete, predictable steps rather t
 halvings, each step changes miner revenue at once, but everyone can see it coming: the remaining distance to the next
 step is public at every block. A smooth formula would avoid steps but be harder to compute exactly and to reason about.
 
-`CAP_MAX = 1 BTC` keeps the gain from replacing a block with a competing redemption small compared with amounts miners
+`CAP_MAX = 1 BTC` matches the per-block limit proposed in Hourglass V2, which participants in that discussion
+treated as a reasonable focal point. It keeps the gain from replacing a block with a competing redemption small compared with amounts miners
 have already declined to reorganize for. Block 840,000, the April 2024 halving block, carried about 37.6 BTC in fees
 and remained in the chain. `R_HALF = 1,000,000 BTC` gives roughly two decades at the full cap if redemptions occur in
 every block. Both values are open to discussion.
@@ -494,12 +495,19 @@ study. They are not part of this proposal.
 PWLR builds on existing post-quantum migration proposals.
 
 * [BIP 361][bip361] specifies post-quantum migration and the sunset of vulnerable legacy signature schemes.
-* The Hourglass proposals ([v1][hourglass], [v2][hourglass2]) restrict legacy UTXO spending, including how many eligible
-  UTXOs and how much value can be released per block.
+* The Hourglass proposals ([v1][hourglass], [v2][hourglass2]) limit how quickly P2PK outputs can be spent after a
+  quantum break. Hourglass V2 allows at most one P2PK output and 1 BTC to be spent per block. It limits the rate of
+  spending but does not restrict where the coins go: the spender can send them anywhere.
+* [Quantum Landmines and Vulnerable Coin Auctions][landmines] describes collateral, commit-reveal and auction schemes
+  for contesting quantum theft of legacy coins. It mentions giving forfeited collateral to miners as one option.
 
-PWLR adopts these limits as prior work. What distinguishes it is that the redeemed value **must** go to the miner of the
-block, through the coinbase. Hourglass allows recovered value to be sent to quantum-resistant outputs, which may lead to
-fee competition among quantum-capable entities. PWLR makes paying redeemed value into mining rewards a consensus rule.
+PWLR takes Hourglass V2's limit of one coin and 1 BTC per block as its starting point: it is PWLR's initial cap. PWLR
+differs in three ways:
+
+* it applies to every legacy output, not only P2PK;
+* redeemed value **must** go to the miner of the block, through the coinbase, rather than to an output of the
+  spender's choosing; and
+* the cap halves as value is redeemed.
 
 ## Open Questions
 
@@ -537,6 +545,9 @@ proposal and its post-quantum output types being implemented first.
 
 ## Changelog
 
+* __0.11.1__ (2026-12-06):
+    * Correct the description of Hourglass: it limits the rate of P2PK spending but not where coins go. Note that the
+      initial cap matches Hourglass V2's limit, and cite Quantum Landmines as related work.
 * __0.11.0__ (2026-12-06):
     * Add a reference model and test vectors.
     * Require a partial redemption's remainder to be greater than zero.
@@ -588,12 +599,14 @@ proposal and its post-quantum output types being implemented first.
 * [Hourglass V2 Update (Bitcoin Optech Newsletter, 2026-03-06)][hourglass2]
 * [Bitcoin Optech: Fee Sniping][fee-sniping]
 * [Bitcoin Optech: Out-of-band fees][oob-fees]
+* [Quantum Landmines and Vulnerable Coin Auctions (bitcoindev, 2026-11-04)][landmines]
 
 [bip361]: https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki
 [hourglass]: https://mirror.b10c.me/lists/bitcoindev/4f35a82a-bedb-4d4d-9de2-2dbc340b18acn%40googlegroups.com/T/
 [hourglass2]: https://bitcoinops.org/en/newsletters/2026/03/06/
 [fee-sniping]: https://bitcoinops.org/en/topics/fee-sniping/
 [oob-fees]: https://bitcoinops.org/en/topics/out-of-band-fees/
+[landmines]: https://gnusha.org/pi/bitcoindev/40a9f73d-481f-47e6-a64b-acfb2c7f4fa8n@googlegroups.com/
 
 ## Copyright
 
