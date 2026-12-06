@@ -7,7 +7,8 @@
   Type: Specification
   Assigned: ?
   License: BSD-2-Clause
-  Version: 0.11.1
+  Discussion: 2026-12-06: https://groups.google.com/g/bitcoindev/c/a3IbLUTnxHU
+  Version: 0.11.2
   Requires: 361
 ```
 
@@ -545,6 +546,8 @@ proposal and its post-quantum output types being implemented first.
 
 ## Changelog
 
+* __0.11.2__ (2026-12-06):
+    * Add the mailing-list discussion link to the header.
 * __0.11.1__ (2026-12-06):
     * Correct the description of Hourglass: it limits the rate of P2PK spending but not where coins go. Note that the
       initial cap matches Hourglass V2's limit, and cite Quantum Landmines as related work.
