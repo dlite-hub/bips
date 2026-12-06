@@ -1,0 +1,1299 @@
+{
+  "description": "Test vectors for the PWLR reference model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push).",
+  "h_sunset": 1000000,
+  "cap": [
+    {
+      "description": "no value redeemed yet",
+      "redeemed_before": 0,
+      "expected_cap": 100000000
+    },
+    {
+      "description": "just below the first threshold",
+      "redeemed_before": 99999999999999,
+      "expected_cap": 100000000
+    },
+    {
+      "description": "exactly 1,000,000 BTC redeemed: first halving",
+      "redeemed_before": 100000000000000,
+      "expected_cap": 50000000
+    },
+    {
+      "description": "2,000,000 BTC redeemed",
+      "redeemed_before": 200000000000000,
+      "expected_cap": 25000000
+    },
+    {
+      "description": "21,000,000 BTC redeemed: the most possible",
+      "redeemed_before": 2100000000000000,
+      "expected_cap": 47
+    },
+    {
+      "description": "26,000,000 BTC (unreachable): 1 satoshi",
+      "redeemed_before": 2600000000000000,
+      "expected_cap": 1
+    },
+    {
+      "description": "27,000,000 BTC (unreachable): cap reaches zero",
+      "redeemed_before": 2700000000000000,
+      "expected_cap": 0
+    }
+  ],
+  "transactions": [
+    {
+      "description": "partial redemption of 1 BTC from a 50 BTC coin",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "partial redemption with fee above the cap",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4899999999,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-fee-over-cap"
+      }
+    },
+    {
+      "description": "partial redemption with zero fee",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-fee-zero"
+      }
+    },
+    {
+      "description": "remainder sent to a different script",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914222222222222222222222222222222222222222288ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-remainder-script"
+      }
+    },
+    {
+      "description": "partial redemption leaving a zero-value remainder",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 0,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-remainder-zero"
+      }
+    },
+    {
+      "description": "full redemption of a 0.5 BTC coin",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "full redemption of a coin larger than the cap",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 200000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-full-over-cap"
+      }
+    },
+    {
+      "description": "redemption with two inputs",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          },
+          {
+            "value": 100000000,
+            "script": "76a914222222222222222222222222222222222222222288ac",
+            "restricted": false
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          },
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-input-count"
+      }
+    },
+    {
+      "description": "legacy spending conditions not satisfied",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-script-invalid"
+      }
+    },
+    {
+      "description": "signature uses SIGHASH_SINGLE",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              3
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-sighash-type"
+      }
+    },
+    {
+      "description": "Taproot key-path signature with SIGHASH_DEFAULT",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              0
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "payee is not a post-quantum output",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a1976a914222222222222222222222222222222222222222288ac"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-payee-commitment"
+      }
+    },
+    {
+      "description": "payee commitment carries value",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4899999000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 1000,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-payee-commitment"
+      }
+    },
+    {
+      "description": "outputs in the wrong order",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-remainder-script"
+      }
+    },
+    {
+      "description": "extra output",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 0,
+            "script": "6a00"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-output-count"
+      }
+    },
+    {
+      "description": "ordinary spend of a legacy coin after the sunset",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 49999000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-payee-commitment"
+      }
+    },
+    {
+      "description": "ordinary spend of a post-quantum coin is unaffected",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 100000000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "restricted": false
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 99999000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-not-redemption"
+      }
+    },
+    {
+      "description": "legacy spend before the sunset is unaffected",
+      "height": 999999,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4999999000,
+            "script": "76a914222222222222222222222222222222222222222288ac"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-not-redemption"
+      }
+    },
+    {
+      "description": "after the first halving, 0.5 BTC fee is allowed",
+      "height": 1000010,
+      "redeemed_before": 100000000000000,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4950000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "after the first halving, 0.6 BTC fee is over the cap",
+      "height": 1000010,
+      "redeemed_before": 100000000000000,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4940000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-fee-over-cap"
+      }
+    },
+    {
+      "description": "cap is zero: no redemption is possible",
+      "height": 1000010,
+      "redeemed_before": 2700000000000000,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac",
+            "restricted": true
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4999999999,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-fee-over-cap"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "description": "block with one redemption, whole coinbase to the payee",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412502000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "restricted": false
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "zero-value witness commitment alongside the payee output",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 0,
+            "script": "6a24aa21a9ed0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "coinbase splits the reward with another script",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 312502000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 100000000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "restricted": false
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "coinbase-payee-mismatch",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "coinbase pays a script other than the payee",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412502000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "restricted": false
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "coinbase-payee-mismatch",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "two redemptions in one block",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 512500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 2000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 1900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-multiple-redemptions",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "coinbase claims more than subsidy plus fees",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412502001,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "restricted": false
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "coinbase-overclaim",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "redemption that crosses a threshold uses the parent's cap",
+      "redeemed_before": 99999970000000,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac",
+                "restricted": true
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000070000000
+      }
+    },
+    {
+      "description": "block without a redemption: coinbase unrestricted",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 312502000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "value": 0,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "restricted": false
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 0
+      }
+    }
+  ]
+}

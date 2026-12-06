@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Generate test_vectors.json for the PWLR reference model.
+
+Every expected result below is written by hand from the specification in
+bip-pwlr.md. reference.py then checks that the model agrees with them.
+"""
+
+import json
+import os
+
+BTC = 100_000_000
+H_SUNSET = 1_000_000          # placeholder sunset height used by the vectors
+HEIGHT = H_SUNSET + 10         # a height after the sunset
+SUBSIDY = (50 * BTC) >> (HEIGHT // 210_000)
+
+# Example scripts (hex).
+P2PKH = "76a914" + "11" * 20 + "88ac"                      # a legacy output
+P2PKH_OTHER = "76a914" + "22" * 20 + "88ac"
+PQ_POOL = "5320" + "aa" * 32                               # placeholder post-quantum output
+PQ_OTHER = "5320" + "bb" * 32
+WITNESS_COMMITMENT = "6a24aa21a9ed" + "00" * 32            # coinbase witness commitment
+
+
+def commitment(payee_hex):
+    n = len(payee_hex) // 2
+    return "6a" + f"{n:02x}" + payee_hex
+
+
+def coin(value, script=P2PKH, restricted=True):
+    return {"value": value, "script": script, "restricted": restricted}
+
+
+def txin(script_valid=True, sighash_types=(1,)):
+    return {"script_valid": script_valid, "sighash_types": list(sighash_types)}
+
+
+def out(value, script):
+    return {"value": value, "script": script}
+
+
+def tx(spent, outputs, inputs=None):
+    return {"spent": spent, "inputs": inputs or [txin() for _ in spent], "outputs": outputs}
+
+
+def partial(v_in, v_out, payee=PQ_POOL, **kw):
+    return tx([coin(v_in)], [out(v_out, P2PKH), out(0, commitment(payee))], **kw)
+
+
+def full(v_in, payee=PQ_POOL):
+    return tx([coin(v_in)], [out(0, commitment(payee))])
+
+
+def ok_redemption():
+    return {"valid": True, "reason": "ok-redemption"}
+
+
+def bad(reason):
+    return {"valid": False, "reason": reason}
+
+
+cap_vectors = [
+    ("no value redeemed yet", 0, 100_000_000),
+    ("just below the first threshold", 1_000_000 * BTC - 1, 100_000_000),
+    ("exactly 1,000,000 BTC redeemed: first halving", 1_000_000 * BTC, 50_000_000),
+    ("2,000,000 BTC redeemed", 2_000_000 * BTC, 25_000_000),
+    ("21,000,000 BTC redeemed: the most possible", 21_000_000 * BTC, 47),
+    ("26,000,000 BTC (unreachable): 1 satoshi", 26_000_000 * BTC, 1),
+    ("27,000,000 BTC (unreachable): cap reaches zero", 27_000_000 * BTC, 0),
+]
+
+tx_vectors = [
+    ("partial redemption of 1 BTC from a 50 BTC coin",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
+    ("partial redemption with fee above the cap",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC - 1), bad("redemption-fee-over-cap")),
+    ("partial redemption with zero fee",
+     HEIGHT, 0, partial(50 * BTC, 50 * BTC), bad("redemption-fee-zero")),
+    ("remainder sent to a different script",
+     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH_OTHER), out(0, commitment(PQ_POOL))]),
+     bad("redemption-remainder-script")),
+    ("partial redemption leaving a zero-value remainder",
+     HEIGHT, 0, partial(BTC // 2, 0), bad("redemption-remainder-zero")),
+    ("full redemption of a 0.5 BTC coin",
+     HEIGHT, 0, full(BTC // 2), ok_redemption()),
+    ("full redemption of a coin larger than the cap",
+     HEIGHT, 0, full(2 * BTC), bad("redemption-full-over-cap")),
+    ("redemption with two inputs",
+     HEIGHT, 0, tx([coin(50 * BTC), coin(BTC, P2PKH_OTHER, restricted=False)],
+                   [out(50 * BTC, P2PKH), out(0, commitment(PQ_POOL))]),
+     bad("redemption-input-count")),
+    ("legacy spending conditions not satisfied",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(script_valid=False)]),
+     bad("redemption-script-invalid")),
+    ("signature uses SIGHASH_SINGLE",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(3,))]),
+     bad("redemption-sighash-type")),
+    ("Taproot key-path signature with SIGHASH_DEFAULT",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(0,))]),
+     ok_redemption()),
+    ("payee is not a post-quantum output",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, payee=P2PKH_OTHER), bad("redemption-payee-commitment")),
+    ("payee commitment carries value",
+     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC - 1000, P2PKH), out(1000, commitment(PQ_POOL))]),
+     bad("redemption-payee-commitment")),
+    ("outputs in the wrong order",
+     HEIGHT, 0, tx([coin(50 * BTC)], [out(0, commitment(PQ_POOL)), out(49 * BTC, P2PKH)]),
+     bad("redemption-remainder-script")),
+    ("extra output",
+     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH), out(0, commitment(PQ_POOL)), out(0, "6a00")]),
+     bad("redemption-output-count")),
+    ("ordinary spend of a legacy coin after the sunset",
+     HEIGHT, 0, tx([coin(BTC // 2)], [out(BTC // 2 - 1000, PQ_OTHER)]),
+     bad("redemption-payee-commitment")),
+    ("ordinary spend of a post-quantum coin is unaffected",
+     HEIGHT, 0, tx([coin(BTC, PQ_OTHER, restricted=False)], [out(BTC - 1000, PQ_POOL)]),
+     {"valid": True, "reason": "ok-not-redemption"}),
+    ("legacy spend before the sunset is unaffected",
+     H_SUNSET - 1, 0, tx([coin(50 * BTC)], [out(50 * BTC - 1000, P2PKH_OTHER)]),
+     {"valid": True, "reason": "ok-not-redemption"}),
+    ("after the first halving, 0.5 BTC fee is allowed",
+     HEIGHT, 1_000_000 * BTC, partial(50 * BTC, 49 * BTC + BTC // 2), ok_redemption()),
+    ("after the first halving, 0.6 BTC fee is over the cap",
+     HEIGHT, 1_000_000 * BTC, partial(50 * BTC, 49 * BTC + 4 * BTC // 10),
+     bad("redemption-fee-over-cap")),
+    ("cap is zero: no redemption is possible",
+     HEIGHT, 27_000_000 * BTC, partial(50 * BTC, 50 * BTC - 1), bad("redemption-fee-over-cap")),
+]
+
+redemption = partial(50 * BTC, 49 * BTC)
+ordinary_fee = 2000
+ordinary = tx([coin(BTC, PQ_OTHER, restricted=False)], [out(BTC - ordinary_fee, PQ_POOL)])
+reward = SUBSIDY + BTC + ordinary_fee
+
+block_vectors = [
+    ("block with one redemption, whole coinbase to the payee",
+     0, [out(reward, PQ_POOL)], [redemption, ordinary],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+    ("zero-value witness commitment alongside the payee output",
+     0, [out(SUBSIDY + BTC, PQ_POOL), out(0, WITNESS_COMMITMENT)], [redemption],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+    ("coinbase splits the reward with another script",
+     0, [out(reward - BTC, PQ_POOL), out(BTC, PQ_OTHER)], [redemption, ordinary],
+     {"valid": False, "reason": "coinbase-payee-mismatch", "redeemed_after": 0}),
+    ("coinbase pays a script other than the payee",
+     0, [out(reward, PQ_OTHER)], [redemption, ordinary],
+     {"valid": False, "reason": "coinbase-payee-mismatch", "redeemed_after": 0}),
+    ("two redemptions in one block",
+     0, [out(SUBSIDY + 2 * BTC, PQ_POOL)], [redemption, partial(20 * BTC, 19 * BTC)],
+     {"valid": False, "reason": "block-multiple-redemptions", "redeemed_after": 0}),
+    ("coinbase claims more than subsidy plus fees",
+     0, [out(reward + 1, PQ_POOL)], [redemption, ordinary],
+     {"valid": False, "reason": "coinbase-overclaim", "redeemed_after": 0}),
+    ("redemption that crosses a threshold uses the parent's cap",
+     1_000_000 * BTC - 3 * BTC // 10, [out(SUBSIDY + BTC, PQ_POOL)], [redemption],
+     {"valid": True, "reason": "ok", "redeemed_after": 1_000_000 * BTC + 7 * BTC // 10}),
+    ("block without a redemption: coinbase unrestricted",
+     0, [out(SUBSIDY + ordinary_fee, PQ_OTHER), out(0, P2PKH)], [ordinary],
+     {"valid": True, "reason": "ok", "redeemed_after": 0}),
+]
+
+data = {
+    "description": "Test vectors for the PWLR reference model. Amounts are in satoshis; scripts are hex. "
+                   "Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push).",
+    "h_sunset": H_SUNSET,
+    "cap": [{"description": d, "redeemed_before": r, "expected_cap": c} for d, r, c in cap_vectors],
+    "transactions": [{"description": d, "height": h, "redeemed_before": r, "tx": t, "expected": e}
+                     for d, h, r, t, e in tx_vectors],
+    "blocks": [{"description": d, "redeemed_before": r,
+                "block": {"height": HEIGHT, "coinbase_outputs": cb, "txs": txs}, "expected": e}
+               for d, r, cb, txs, e in block_vectors],
+}
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "test_vectors.json"), "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    print(f"wrote {len(cap_vectors)} cap, {len(tx_vectors)} transaction and {len(block_vectors)} block vectors")
