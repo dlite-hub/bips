@@ -4,10 +4,10 @@
 This is an executable description of the rules in bip-pwlr.md, not a node
 implementation. Two things are stand-ins:
 
-* Legacy script, signature and rescue-protocol validation is not performed.
+* Legacy script, signature and sunset-rule validation is not performed.
   Each input states whether its original legacy spending conditions are
-  satisfied (`script_valid`), whether it is a valid rescue spend under the
-  sunset proposal's rules (`rescue_valid`), and which sighash types its
+  satisfied (`script_valid`), whether it is a sunset-valid spend under the
+  sunset proposal's rules (`sunset_valid`), and which sighash types its
   signatures use (`sighash_types`). The model checks only the PWLR-specific requirement that
   every signature commits to all outputs.
 * What counts as a post-quantum output is defined by the sunset proposal PWLR
@@ -29,9 +29,8 @@ CAP_MAX = 100_000_000                 # 1 BTC, in satoshis
 R_HALF = 1_000_000 * 100_000_000      # 1,000,000 BTC, in satoshis
 GRACE = 262_800                       # blocks from H_sunset to H_redeem (~5 years)
 
-SIGHASH_DEFAULT = 0x00                # Taproot key-path default
+SIGHASH_DEFAULT = 0x00                # Taproot key-path or script-path default
 SIGHASH_ALL = 0x01
-ALLOWED_SIGHASH_TYPES = {SIGHASH_DEFAULT, SIGHASH_ALL}
 
 OP_RETURN = 0x6A
 OP_PUSHDATA1 = 0x4C
@@ -58,8 +57,9 @@ class Coin:
 @dataclass
 class TxIn:
     script_valid: bool = True
-    rescue_valid: bool = False
-    sighash_types: List[int] = field(default_factory=lambda: [SIGHASH_ALL])
+    sunset_valid: bool = False
+    sighash_types: List[Optional[int]] = field(default_factory=lambda: [SIGHASH_ALL])
+    taproot: bool = False
 
 
 @dataclass
@@ -111,13 +111,14 @@ def parse_payee_commitment(out: TxOut) -> Optional[bytes]:
         return None
     op = s[1]
     if 1 <= op <= 75:
-        n, data = op, s[2:]
-    elif op == OP_PUSHDATA1 and len(s) >= 3:
-        n, data = s[2], s[3:]
-    elif op == OP_PUSHDATA2 and len(s) >= 4:
-        n, data = int.from_bytes(s[2:4], "little"), s[4:]
+        n, start = op, 2
+    elif op == OP_PUSHDATA1 and len(s) >= 3 and s[2] >= 76:
+        n, start = s[2], 3
+    elif op == OP_PUSHDATA2 and len(s) >= 4 and int.from_bytes(s[2:4], "little") >= 256:
+        n, start = int.from_bytes(s[2:4], "little"), 4
     else:
         return None
+    data = s[start:]
     if len(data) != n or not is_post_quantum(data):
         return None
     return data
@@ -156,10 +157,10 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
         # PWLR does not affect this transaction. Ordinary rules apply.
         return TxResult(True, "ok-not-redemption", fee=fee)
 
-    # Every restricted input is a rescue spend: the sunset proposal's rules
+    # Every restricted input is sunset-valid: the sunset proposal's rules
     # govern it, and PWLR adds nothing.
-    if all(tx.inputs[i].rescue_valid for i in restricted):
-        return TxResult(True, "ok-rescue", fee=fee)
+    if all(tx.inputs[i].sunset_valid for i in restricted):
+        return TxResult(True, "ok-sunset", fee=fee)
 
     # From here on, the transaction must be a redemption transaction.
     cap = redemption_cap(redeemed_before)
@@ -176,7 +177,9 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
         return TxResult(False, "redemption-script-invalid")
 
     # Rule 3: every signature commits to all outputs.
-    if any(t not in ALLOWED_SIGHASH_TYPES for t in txin.sighash_types):
+    if any(t is not None and t != SIGHASH_ALL
+           and not (txin.taproot and t == SIGHASH_DEFAULT)
+           for t in txin.sighash_types):
         return TxResult(False, "redemption-sighash-type")
 
     v_in = coin.value
@@ -260,7 +263,10 @@ def _coin(d):
 
 def _tx(d):
     return Tx(spent=[_coin(c) for c in d["spent"]],
-              inputs=[TxIn(i["script_valid"], i.get("rescue_valid", False), i["sighash_types"])
+              inputs=[TxIn(script_valid=i["script_valid"],
+                           sunset_valid=i.get("sunset_valid", False),
+                           sighash_types=i["sighash_types"],
+                           taproot=i.get("taproot", False))
                       for i in d["inputs"]],
               outputs=[TxOut(o["value"], bytes.fromhex(o["script"])) for o in d["outputs"]])
 

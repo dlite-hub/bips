@@ -21,6 +21,7 @@ P2PKH = "76a914" + "11" * 20 + "88ac"                      # a legacy output
 P2PKH_OTHER = "76a914" + "22" * 20 + "88ac"
 P2PK = "21" + "02" + "33" * 32 + "ac"                        # compressed-key P2PK
 P2PK_UNCOMPRESSED = "41" + "04" + "44" * 64 + "ac"
+TAPROOT = "5120" + "55" * 32
 PQ_POOL = "5320" + "aa" * 32                               # placeholder post-quantum output
 PQ_OTHER = "5320" + "bb" * 32
 WITNESS_COMMITMENT = "6a24aa21a9ed" + "00" * 32            # coinbase witness commitment
@@ -35,9 +36,12 @@ def coin(value, script=P2PKH):
     return {"value": value, "script": script}
 
 
-def txin(script_valid=True, sighash_types=(1,), rescue_valid=False):
-    return {"script_valid": script_valid, "rescue_valid": rescue_valid,
-            "sighash_types": list(sighash_types)}
+def txin(script_valid=True, sighash_types=(1,), sunset_valid=False, taproot=False):
+    result = {"script_valid": script_valid, "sunset_valid": sunset_valid,
+              "sighash_types": list(sighash_types)}
+    if taproot:
+        result["taproot"] = True
+    return result
 
 
 def out(value, script):
@@ -56,8 +60,9 @@ def full(v_in, payee=PQ_POOL, script=P2PKH):
     return tx([coin(v_in, script)], [out(0, commitment(payee))])
 
 
-def rescue(v_in, script=P2PKH):
-    return tx([coin(v_in, script)], [out(v_in - 1000, PQ_OTHER)], inputs=[txin(rescue_valid=True)])
+def sunset_valid_spend(v_in, script=P2PKH):
+    return tx([coin(v_in, script)], [out(v_in - 1000, PQ_OTHER)],
+              inputs=[txin(sunset_valid=True)])
 
 
 def ok_redemption():
@@ -73,7 +78,7 @@ cap_vectors = [
     ("just below the first threshold", 1_000_000 * BTC - 1, 100_000_000),
     ("exactly 1,000,000 BTC redeemed: first halving", 1_000_000 * BTC, 50_000_000),
     ("2,000,000 BTC redeemed", 2_000_000 * BTC, 25_000_000),
-    ("21,000,000 BTC redeemed: the most possible", 21_000_000 * BTC, 47),
+    ("20,999,999 BTC redeemed: 20 halvings", 20_999_999 * BTC, 95),
     ("26,000,000 BTC (unreachable): 1 satoshi", 26_000_000 * BTC, 1),
     ("27,000,000 BTC (unreachable): cap reaches zero", 27_000_000 * BTC, 0),
 ]
@@ -105,10 +110,36 @@ tx_vectors = [
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(3,))]),
      bad("redemption-sighash-type")),
     ("Taproot key-path signature with SIGHASH_DEFAULT",
-     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(0,))]),
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=TAPROOT,
+                        inputs=[txin(sighash_types=(0,), taproot=True)]),
      ok_redemption()),
+    ("Taproot script-path signature with SIGHASH_DEFAULT",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=TAPROOT,
+                        inputs=[txin(sighash_types=(0,), taproot=True)]),
+     ok_redemption()),
+    ("SIGHASH_DEFAULT on a non-Taproot input",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(0,))]),
+     bad("redemption-sighash-type")),
+    ("empty signature alongside SIGHASH_ALL",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(None, 1))]),
+     ok_redemption()),
+    ("signature uses SIGHASH_ALL|ANYONECANPAY",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(0x81,))]),
+     bad("redemption-sighash-type")),
     ("payee is not a post-quantum output",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, payee=P2PKH_OTHER), bad("redemption-payee-commitment")),
+    ("payee commitment uses OP_PUSHDATA1 for a 34-byte payee",
+     HEIGHT, 0, tx([coin(50 * BTC)],
+                   [out(49 * BTC, P2PKH), out(0, "6a4c22" + PQ_POOL)]),
+     bad("redemption-payee-commitment")),
+    ("payee commitment uses OP_PUSHDATA2 for a 34-byte payee",
+     HEIGHT, 0, tx([coin(50 * BTC)],
+                   [out(49 * BTC, P2PKH), out(0, "6a4d2200" + PQ_POOL)]),
+     bad("redemption-payee-commitment")),
+    ("payee commitment has a trailing byte",
+     HEIGHT, 0, tx([coin(50 * BTC)],
+                   [out(49 * BTC, P2PKH), out(0, commitment(PQ_POOL) + "00")]),
+     bad("redemption-payee-commitment")),
     ("payee commitment carries value",
      HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC - 1000, P2PKH), out(1000, commitment(PQ_POOL))]),
      bad("redemption-payee-commitment")),
@@ -134,7 +165,7 @@ tx_vectors = [
      bad("redemption-fee-over-cap")),
     ("cap is zero: no redemption is possible",
      HEIGHT, 27_000_000 * BTC, partial(50 * BTC, 50 * BTC - 1), bad("redemption-fee-over-cap")),
-    # Two-stage redemption and the rescue path.
+    # Two-stage redemption and the sunset-valid path.
     ("grace period: P2PK partial redemption is allowed",
      IN_GRACE, 0, partial(50 * BTC, 49 * BTC, script=P2PK), ok_redemption()),
     ("grace period: uncompressed-key P2PK full redemption is allowed",
@@ -145,15 +176,15 @@ tx_vectors = [
      H_REDEEM - 1, 0, partial(50 * BTC, 49 * BTC), bad("redemption-not-yet-redeemable")),
     ("first block at H_redeem: P2PKH redemption is allowed",
      H_REDEEM, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
-    ("grace period: rescue spend of a P2PKH coin",
-     IN_GRACE, 0, rescue(50 * BTC), {"valid": True, "reason": "ok-rescue"}),
-    ("after H_redeem: rescue spend is still allowed",
-     HEIGHT, 0, rescue(50 * BTC), {"valid": True, "reason": "ok-rescue"}),
-    ("rescue spend of a P2PK coin (if a rescue protocol covered it)",
-     IN_GRACE, 0, rescue(50 * BTC, P2PK), {"valid": True, "reason": "ok-rescue"}),
-    ("rescue spend with a second restricted input that is not a rescue",
+    ("grace period: sunset-valid spend of a P2PKH coin",
+     IN_GRACE, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
+    ("after H_redeem: sunset-valid spend is still allowed",
+     HEIGHT, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
+    ("sunset-valid spend of a P2PK coin (if a rescue protocol covered it)",
+     IN_GRACE, 0, sunset_valid_spend(50 * BTC, P2PK), {"valid": True, "reason": "ok-sunset"}),
+    ("sunset-valid spend with a second restricted input that is not sunset-valid",
      HEIGHT, 0, tx([coin(BTC), coin(BTC, P2PKH_OTHER)], [out(2 * BTC - 1000, PQ_OTHER)],
-                   inputs=[txin(rescue_valid=True), txin()]),
+                   inputs=[txin(sunset_valid=True), txin()]),
      bad("redemption-input-count")),
 ]
 
@@ -189,14 +220,14 @@ block_vectors = [
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
 ]
 
-rescue_spend = rescue(50 * BTC)
+sunset_spend = sunset_valid_spend(50 * BTC)
 block_vectors += [
     ("grace period: block with a P2PK redemption",
      0, [out((50 * BTC >> (IN_GRACE // 210_000)) + BTC, PQ_POOL)],
      [partial(50 * BTC, 49 * BTC, script=P2PK)],
      {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE),
-    ("block with a rescue spend and no redemption: coinbase unrestricted",
-     0, [out(SUBSIDY + 1000, PQ_OTHER)], [rescue_spend],
+    ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
+     0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
 ]
 block_vectors = [v if len(v) == 6 else v + (HEIGHT,) for v in block_vectors]
