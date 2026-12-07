@@ -185,7 +185,7 @@ tx_vectors = [
      IN_GRACE, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
     ("after H_redeem: sunset-valid spend is still allowed",
      HEIGHT, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
-    ("sunset-valid spend with redemption-shaped outputs is not a redemption",
+    ("sunset-valid spend with redemption-shaped outputs is not a redemption (hypothetical: BIP 361 Phase A would forbid this remainder; tests classification order only)",
      HEIGHT, 0, sunset_valid_redemption_shaped_spend(50 * BTC),
      {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend of a P2PK coin (if a rescue protocol covered it)",
@@ -238,7 +238,7 @@ block_vectors += [
     ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
      0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
-    ("redemption-shaped sunset-valid spend does not restrict coinbase or change R",
+    ("redemption-shaped sunset-valid spend does not restrict coinbase or change R (hypothetical, as above)",
      0, [out(SUBSIDY + BTC, PQ_OTHER)], [sunset_redemption_shaped_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
 ]

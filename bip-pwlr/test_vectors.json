@@ -1287,7 +1287,7 @@
       }
     },
     {
-      "description": "sunset-valid spend with redemption-shaped outputs is not a redemption",
+      "description": "sunset-valid spend with redemption-shaped outputs is not a redemption (hypothetical: BIP 361 Phase A would forbid this remainder; tests classification order only)",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -1993,7 +1993,7 @@
       }
     },
     {
-      "description": "redemption-shaped sunset-valid spend does not restrict coinbase or change R",
+      "description": "redemption-shaped sunset-valid spend does not restrict coinbase or change R (hypothetical, as above)",
       "redeemed_before": 0,
       "block": {
         "height": 1262810,
