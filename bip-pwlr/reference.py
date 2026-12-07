@@ -21,11 +21,15 @@ implementation. Three aspects are stand-ins:
   rather than executed.
 
 Run with no arguments to check every case in test_vectors.json.
+
+Block checks receive the reserve outpoint set from the start of the block so
+the mandatory fixed release cannot spend outputs created in that same block.
 """
 
 import json
 import os
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -60,6 +64,7 @@ class Coin:
     """A UTXO being spent."""
     value: int
     script: bytes
+    outpoint: str = ""
 
 
 @dataclass
@@ -154,6 +159,8 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
         q = sum(c.value for c in tx.spent)
         if reserve_out.value < q - q // RESERVE_RELEASE:
             return TxResult(False, "reserve-release-over")
+        if reserve_out.value > q - q // RESERVE_RELEASE:
+            return TxResult(False, "reserve-release-under")
         if fee < 0:
             return TxResult(False, "outputs-exceed-inputs")
         return TxResult(True, "ok-reserve", is_reserve=True, fee=fee)
@@ -249,7 +256,8 @@ class BlockResult:
     redeemed_after: int = 0
 
 
-def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResult:
+def check_block(block: Block, h_sunset: int, redeemed_before: int,
+                reserve_before=()) -> BlockResult:
     total_fees = 0
     redemptions = []
     reserves = []
@@ -261,7 +269,7 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
         if r.is_redemption:
             redemptions.append(r)
         if r.is_reserve:
-            reserves.append(r)
+            reserves.append(tx)
 
     # Existing rule: coinbase may not claim more than subsidy plus fees.
     claimed = sum(o.value for o in block.coinbase_outputs)
@@ -276,6 +284,16 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
     if len(reserves) > 1:
         return BlockResult(False, "block-multiple-reserve", redeemed_before)
 
+    # The fixed release schedule spends exactly the reserve UTXO set from the
+    # start of the block. Outputs created in this block wait until the next one.
+    if (block.height >= h_sunset and reserve_before
+            and not reserves):
+        return BlockResult(False, "block-missing-reserve", redeemed_before)
+    if reserves:
+        spent_outpoints = Counter(c.outpoint for c in reserves[0].spent)
+        if spent_outpoints != Counter(reserve_before):
+            return BlockResult(False, "block-reserve-inputs", redeemed_before)
+
     redeemed_after = redeemed_before
     if redemptions:
         r = redemptions[0]
@@ -287,7 +305,7 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
 # Test vector runner ----------------------------------------------------------
 
 def _coin(d):
-    return Coin(d["value"], bytes.fromhex(d["script"]))
+    return Coin(d["value"], bytes.fromhex(d["script"]), d.get("outpoint", ""))
 
 
 def _tx(d):
@@ -329,7 +347,8 @@ def run_vectors(path: str) -> bool:
         block = Block(b["height"],
                       [TxOut(o["value"], bytes.fromhex(o["script"])) for o in b["coinbase_outputs"]],
                       [_tx(t) for t in b["txs"]])
-        r = check_block(block, h_sunset, v["redeemed_before"])
+        r = check_block(block, h_sunset, v["redeemed_before"],
+                        v.get("reserve_before", []))
         exp = v["expected"]
         ok = (r.valid == exp["valid"] and r.reason == exp["reason"]
               and r.redeemed_after == exp["redeemed_after"])

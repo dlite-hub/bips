@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate public-split test vectors for the PWLR reference model.
+"""Generate public-split and fixed reserve-release vectors for PWLR.
 
 Every expected result below is written by hand from the specification in
 bip-pwlr.md. reference.py then checks that the model agrees with them.
@@ -28,8 +28,11 @@ RESERVE = "60025057"                                       # OP_16 <2 bytes 0x50
 WITNESS_COMMITMENT = "6a24aa21a9ed" + "00" * 32            # coinbase witness commitment
 
 
-def coin(value, script=P2PKH):
-    return {"value": value, "script": script}
+def coin(value, script=P2PKH, outpoint=""):
+    result = {"value": value, "script": script}
+    if outpoint:
+        result["outpoint"] = outpoint
+    return result
 
 
 def txin(script_valid=True, sighash_types=(1,), sunset_valid=False, taproot=False,
@@ -71,8 +74,8 @@ def full(v_in, deposit=None, finders=None, script=P2PKH, **kw):
     return tx([coin(v_in, script)], [out(deposit, RESERVE)] + finders, **kw)
 
 
-def reserve_tx(q=2_016_000_000, release=1_000_000):
-    return tx([coin(q, RESERVE)], [out(q - release, RESERVE)])
+def reserve_tx(q=2_016_000_000, release=1_000_000, outpoint=""):
+    return tx([coin(q, RESERVE, outpoint)], [out(q - release, RESERVE)])
 
 
 def sunset_valid_spend(v_in, script=P2PKH):
@@ -241,6 +244,8 @@ tx_vectors = [
      HEIGHT, 0, reserve_tx(), {"valid": True, "reason": "ok-reserve"}),
     ("reserve transaction releases one satoshi too much",
      HEIGHT, 0, reserve_tx(release=1_000_001), bad("reserve-release-over")),
+    ("reserve transaction releases one satoshi too little",
+     HEIGHT, 0, reserve_tx(release=999_999), bad("reserve-release-under")),
     ("reserve transaction mixes a post-quantum input",
      HEIGHT, 0, tx([coin(2_016_000_000, RESERVE), coin(BTC, PQ_OTHER)],
                    [out(2_115_000_000, RESERVE)]),
@@ -271,41 +276,77 @@ tx_vectors = [
 redemption = partial(50 * BTC, 49 * BTC)
 ordinary_fee = 2000
 ordinary = tx([coin(BTC, PQ_OTHER)], [out(BTC - ordinary_fee, PQ_POOL)])
-reserve_release = reserve_tx()
+reserve_release = reserve_tx(outpoint="reserve-main:0")
+reserve_with_new_deposit = tx(
+    [coin(2_016_000_000, RESERVE, "reserve-main:0"),
+     coin(75_000_000, RESERVE, "new-deposit:0")],
+    [out(2_089_962_798, RESERVE)])
 reward = SUBSIDY + ordinary_fee
 
 block_vectors = [
     ("block with one redemption and an ordinary transaction",
      0, [out(reward, PQ_POOL)], [redemption, ordinary],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, HEIGHT, []),
     ("zero-value witness commitment alongside an arbitrary coinbase output",
      0, [out(SUBSIDY, PQ_POOL), out(0, WITNESS_COMMITMENT)], [redemption],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, HEIGHT, []),
     ("coinbase splits the reward between arbitrary scripts",
      0, [out(reward - 1000, PQ_POOL), out(1000, PQ_OTHER)], [redemption, ordinary],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, HEIGHT, []),
     ("coinbase pays an arbitrary script",
      0, [out(reward, PQ_OTHER)], [redemption, ordinary],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, HEIGHT, []),
     ("two redemptions in one block",
      0, [out(SUBSIDY, PQ_POOL)], [redemption, partial(20 * BTC, 19 * BTC)],
-     {"valid": False, "reason": "block-multiple-redemptions", "redeemed_after": 0}),
+     {"valid": False, "reason": "block-multiple-redemptions", "redeemed_after": 0},
+     HEIGHT, []),
     ("coinbase claims more than subsidy plus fees",
      0, [out(reward + 1, PQ_POOL)], [redemption, ordinary],
-     {"valid": False, "reason": "coinbase-overclaim", "redeemed_after": 0}),
+     {"valid": False, "reason": "coinbase-overclaim", "redeemed_after": 0}, HEIGHT, []),
     ("redemption that crosses a threshold uses the parent's cap",
      1_000_000 * BTC - 3 * BTC // 10, [out(SUBSIDY, PQ_POOL)], [redemption],
-     {"valid": True, "reason": "ok", "redeemed_after": 1_000_000 * BTC + 7 * BTC // 10}),
+     {"valid": True, "reason": "ok", "redeemed_after": 1_000_000 * BTC + 7 * BTC // 10},
+     HEIGHT, []),
     ("block without a redemption: coinbase unrestricted",
      0, [out(SUBSIDY + ordinary_fee, PQ_OTHER), out(0, P2PKH)], [ordinary],
-     {"valid": True, "reason": "ok", "redeemed_after": 0}),
+     {"valid": True, "reason": "ok", "redeemed_after": 0}, HEIGHT, []),
     ("block with one redemption and one reserve transaction pays an arbitrary coinbase script",
      0, [out(SUBSIDY + 1_000_000, PQ_OTHER)], [redemption, reserve_release],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC},
+     HEIGHT, ["reserve-main:0"]),
     ("two reserve transactions in one block",
      0, [out(SUBSIDY, PQ_OTHER)],
-     [reserve_release, reserve_tx(q=1_008_000_000, release=500_000)],
-     {"valid": False, "reason": "block-multiple-reserve", "redeemed_after": 0}),
+     [reserve_release,
+      reserve_tx(q=1_008_000_000, release=500_000, outpoint="reserve-main:0")],
+     {"valid": False, "reason": "block-multiple-reserve", "redeemed_after": 0},
+     HEIGHT, ["reserve-main:0"]),
+    ("nonempty start-of-block reserve set requires a reserve transaction",
+     0, [out(SUBSIDY, PQ_POOL)], [],
+     {"valid": False, "reason": "block-missing-reserve", "redeemed_after": 0},
+     HEIGHT, ["reserve-main:0"]),
+    ("reserve transaction leaves out one start-of-block reserve output",
+     0, [out(SUBSIDY, PQ_POOL)], [reserve_release],
+     {"valid": False, "reason": "block-reserve-inputs", "redeemed_after": 0},
+     HEIGHT, ["reserve-main:0", "reserve-second:0"]),
+    ("reserve transaction includes a redemption deposit created earlier in the block",
+     0, [out(SUBSIDY, PQ_POOL)], [redemption, reserve_with_new_deposit],
+     {"valid": False, "reason": "block-reserve-inputs", "redeemed_after": 0},
+     HEIGHT, ["reserve-main:0"]),
+    ("reserve transaction is forbidden when the start-of-block reserve set is empty",
+     0, [out(SUBSIDY, PQ_POOL)], [reserve_release],
+     {"valid": False, "reason": "block-reserve-inputs", "redeemed_after": 0},
+     HEIGHT, []),
+    ("valid redemption plus exact start-of-block reserve transaction",
+     0, [out(SUBSIDY + 1_000_000, PQ_POOL)], [redemption, reserve_release],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC},
+     HEIGHT, ["reserve-main:0"]),
+    ("valid block with no reserve outputs and no reserve transaction",
+     0, [out(SUBSIDY, PQ_POOL)], [],
+     {"valid": True, "reason": "ok", "redeemed_after": 0}, HEIGHT, []),
+    ("valid otherwise-empty block containing only the required reserve transaction",
+     0, [out(SUBSIDY + 1_000_000, PQ_POOL)], [reserve_release],
+     {"valid": True, "reason": "ok", "redeemed_after": 0},
+     HEIGHT, ["reserve-main:0"]),
 ]
 
 sunset_spend = sunset_valid_spend(50 * BTC)
@@ -314,18 +355,18 @@ block_vectors += [
     ("grace period: block with a P2PK redemption",
      0, [out(50 * BTC >> (IN_GRACE // 210_000), PQ_POOL)],
      [partial(50 * BTC, 49 * BTC, script=P2PK)],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE, []),
     ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
      0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
-     {"valid": True, "reason": "ok", "redeemed_after": 0}),
+     {"valid": True, "reason": "ok", "redeemed_after": 0}, HEIGHT, []),
     ("full-redemption-shaped sunset-valid spend does not restrict coinbase or change R",
      0, [out(SUBSIDY, PQ_OTHER)], [sunset_redemption_shaped_spend],
-     {"valid": True, "reason": "ok", "redeemed_after": 0}),
+     {"valid": True, "reason": "ok", "redeemed_after": 0}, HEIGHT, []),
 ]
-block_vectors = [v if len(v) == 6 else v + (HEIGHT,) for v in block_vectors]
 
 data = {
-    "description": "Test vectors for the PWLR public-split reference model. Amounts are in satoshis; "
+    "description": "Test vectors for the PWLR public-split and fixed reserve-release model. "
+                   "Amounts are in satoshis; "
                    "scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a "
                    "32-byte push), and the reserve script is the placeholder 60025057.",
     "h_sunset": H_SUNSET,
@@ -333,9 +374,9 @@ data = {
     "cap": [{"description": d, "redeemed_before": r, "expected_cap": c} for d, r, c in cap_vectors],
     "transactions": [{"description": d, "height": h, "redeemed_before": r, "tx": t, "expected": e}
                      for d, h, r, t, e in tx_vectors],
-    "blocks": [{"description": d, "redeemed_before": r,
+    "blocks": [{"description": d, "redeemed_before": r, "reserve_before": reserve_before,
                 "block": {"height": h, "coinbase_outputs": cb, "txs": txs}, "expected": e}
-               for d, r, cb, txs, e, h in block_vectors],
+               for d, r, cb, txs, e, h, reserve_before in block_vectors],
 }
 
 if __name__ == "__main__":

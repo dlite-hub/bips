@@ -1,5 +1,5 @@
 {
-  "description": "Test vectors for the PWLR public-split reference model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push), and the reserve script is the placeholder 60025057.",
+  "description": "Test vectors for the PWLR public-split and fixed reserve-release model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push), and the reserve script is the placeholder 60025057.",
   "h_sunset": 1000000,
   "h_redeem": 1262800,
   "cap": [
@@ -1737,6 +1737,38 @@
       }
     },
     {
+      "description": "reserve transaction releases one satoshi too little",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2015000001,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-release-under"
+      }
+    },
+    {
       "description": "reserve transaction mixes a post-quantum input",
       "height": 1262810,
       "redeemed_before": 0,
@@ -1952,6 +1984,7 @@
     {
       "description": "block with one redemption and an ordinary transaction",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2026,6 +2059,7 @@
     {
       "description": "zero-value witness commitment alongside an arbitrary coinbase output",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2081,6 +2115,7 @@
     {
       "description": "coinbase splits the reward between arbitrary scripts",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2159,6 +2194,7 @@
     {
       "description": "coinbase pays an arbitrary script",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2233,6 +2269,7 @@
     {
       "description": "two redemptions in one block",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2315,6 +2352,7 @@
     {
       "description": "coinbase claims more than subsidy plus fees",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2389,6 +2427,7 @@
     {
       "description": "redemption that crosses a threshold uses the parent's cap",
       "redeemed_before": 99999970000000,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2440,6 +2479,7 @@
     {
       "description": "block without a redemption: coinbase unrestricted",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2487,6 +2527,9 @@
     {
       "description": "block with one redemption and one reserve transaction pays an arbitrary coinbase script",
       "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2531,7 +2574,8 @@
             "spent": [
               {
                 "value": 2016000000,
-                "script": "60025057"
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
               }
             ],
             "inputs": [
@@ -2561,6 +2605,9 @@
     {
       "description": "two reserve transactions in one block",
       "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2574,7 +2621,8 @@
             "spent": [
               {
                 "value": 2016000000,
-                "script": "60025057"
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
               }
             ],
             "inputs": [
@@ -2597,7 +2645,8 @@
             "spent": [
               {
                 "value": 1008000000,
-                "script": "60025057"
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
               }
             ],
             "inputs": [
@@ -2625,8 +2674,359 @@
       }
     },
     {
+      "description": "nonempty start-of-block reserve set requires a reserve transaction",
+      "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": []
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-missing-reserve",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "reserve transaction leaves out one start-of-block reserve output",
+      "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0",
+        "reserve-second:0"
+      ],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-reserve-inputs",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "reserve transaction includes a redemption deposit created earlier in the block",
+      "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
+              },
+              {
+                "value": 75000000,
+                "script": "60025057",
+                "outpoint": "new-deposit:0"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              },
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2089962798,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-reserve-inputs",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "reserve transaction is forbidden when the start-of-block reserve set is empty",
+      "redeemed_before": 0,
+      "reserve_before": [],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-reserve-inputs",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "valid redemption plus exact start-of-block reserve transaction",
+      "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 79125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "valid block with no reserve outputs and no reserve transaction",
+      "redeemed_before": 0,
+      "reserve_before": [],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": []
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "valid otherwise-empty block containing only the required reserve transaction",
+      "redeemed_before": 0,
+      "reserve_before": [
+        "reserve-main:0"
+      ],
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 79125000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057",
+                "outpoint": "reserve-main:0"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 0
+      }
+    },
+    {
       "description": "grace period: block with a P2PK redemption",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1000010,
         "coinbase_outputs": [
@@ -2678,6 +3078,7 @@
     {
       "description": "block with a sunset-valid spend and no redemption: coinbase unrestricted",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
@@ -2721,6 +3122,7 @@
     {
       "description": "full-redemption-shaped sunset-valid spend does not restrict coinbase or change R",
       "redeemed_before": 0,
+      "reserve_before": [],
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
