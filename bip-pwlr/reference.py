@@ -37,7 +37,6 @@ from typing import List, Optional
 
 CAP_MAX = 100_000_000                 # 1 BTC, in satoshis
 R_HALF = 1_000_000 * 100_000_000      # 1,000,000 BTC, in satoshis
-GRACE = 262_800                       # blocks from H_sunset to H_redeem (~5 years)
 RESERVE_SCRIPT = bytes.fromhex("60025057")  # OP_16 <2 bytes 0x5057>
 RESERVE_RELEASE = 2_016               # reserve release period, in blocks
 FINDER_DIVISOR = 4                    # finder may receive at most floor(F / 4)
@@ -112,9 +111,7 @@ def is_restricted(coin: Coin, height: int, h_sunset: int) -> bool:
 
 
 def is_redeemable(coin: Coin, height: int, h_sunset: int) -> bool:
-    if not is_restricted(coin, height, h_sunset):
-        return False
-    return height >= h_sunset + GRACE or is_p2pk(coin.script)
+    return is_restricted(coin, height, h_sunset) and is_p2pk(coin.script)
 
 
 def block_subsidy(height: int) -> int:
@@ -187,7 +184,7 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
         return TxResult(False, "redemption-input-count")
     coin, txin = tx.spent[0], tx.inputs[0]
     if not is_redeemable(coin, height, h_sunset):
-        return TxResult(False, "redemption-not-yet-redeemable")
+        return TxResult(False, "redemption-not-redeemable")
 
     # Rule 2: original legacy spending conditions are satisfied.
     if not txin.script_valid:
@@ -324,7 +321,6 @@ def run_vectors(path: str) -> bool:
     with open(path) as f:
         data = json.load(f)
     h_sunset = data["h_sunset"]
-    assert data["h_redeem"] == h_sunset + GRACE, "vectors use a different GRACE"
     failures = 0
 
     for v in data["cap"]:

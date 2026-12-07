@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate public-split and fixed reserve-release vectors for PWLR.
+"""Generate P2PK-only redemption and fixed reserve-release vectors for PWLR.
 
 Every expected result below is written by hand from the specification in
 bip-pwlr.md. reference.py then checks that the model agrees with them.
@@ -10,10 +10,8 @@ import os
 
 BTC = 100_000_000
 H_SUNSET = 1_000_000          # placeholder sunset height used by the vectors
-GRACE = 262_800
-H_REDEEM = H_SUNSET + GRACE
-HEIGHT = H_REDEEM + 10         # a height at which every legacy output is redeemable
-IN_GRACE = H_SUNSET + 10       # a height in the grace period: only P2PK is redeemable
+EARLY_HEIGHT = H_SUNSET + 10
+HEIGHT = H_SUNSET + 300_000    # more than five years after the sunset
 SUBSIDY = (50 * BTC) >> (HEIGHT // 210_000)
 
 # Example scripts (hex).
@@ -21,7 +19,8 @@ P2PKH = "76a914" + "11" * 20 + "88ac"                      # a legacy output
 P2PKH_OTHER = "76a914" + "22" * 20 + "88ac"
 P2PK = "21" + "02" + "33" * 32 + "ac"                        # compressed-key P2PK
 P2PK_UNCOMPRESSED = "41" + "04" + "44" * 64 + "ac"
-TAPROOT = "5120" + "55" * 32
+P2WPKH = "0014" + "55" * 20
+P2TR = "5120" + "66" * 32
 PQ_POOL = "5320" + "aa" * 32                               # placeholder post-quantum output
 PQ_OTHER = "5320" + "bb" * 32
 RESERVE = "60025057"                                       # OP_16 <2 bytes 0x5057>
@@ -56,7 +55,7 @@ def tx(spent, outputs, inputs=None):
     return {"spent": spent, "inputs": inputs or [txin() for _ in spent], "outputs": outputs}
 
 
-def partial(v_in, v_out, deposit=None, finders=None, script=P2PKH, **kw):
+def partial(v_in, v_out, deposit=None, finders=None, script=P2PK, **kw):
     f = v_in - v_out
     if deposit is None:
         deposit = f - f // 4
@@ -66,7 +65,7 @@ def partial(v_in, v_out, deposit=None, finders=None, script=P2PKH, **kw):
     return tx([coin(v_in, script)], outputs, **kw)
 
 
-def full(v_in, deposit=None, finders=None, script=P2PKH, **kw):
+def full(v_in, deposit=None, finders=None, script=P2PK, **kw):
     if deposit is None:
         deposit = v_in - v_in // 4
     if finders is None:
@@ -115,7 +114,7 @@ tx_vectors = [
     ("partial redemption with zero F",
      HEIGHT, 0, partial(50 * BTC, 50 * BTC), bad("redemption-fee-zero")),
     ("remainder sent to a different script",
-     HEIGHT, 0, tx([coin(50 * BTC)],
+     HEIGHT, 0, tx([coin(50 * BTC, P2PK)],
                    [out(49 * BTC, P2PKH_OTHER), out(75_000_000, RESERVE),
                     out(25_000_000, PQ_POOL)]),
      bad("redemption-remainder-script")),
@@ -126,8 +125,8 @@ tx_vectors = [
     ("full redemption of a coin larger than the cap",
      HEIGHT, 0, full(2 * BTC), bad("redemption-full-over-cap")),
     ("redemption with two inputs",
-     HEIGHT, 0, tx([coin(50 * BTC), coin(BTC, PQ_OTHER)],
-                   [out(49 * BTC, P2PKH), out(75_000_000, RESERVE),
+     HEIGHT, 0, tx([coin(50 * BTC, P2PK), coin(BTC, PQ_OTHER)],
+                   [out(49 * BTC, P2PK), out(75_000_000, RESERVE),
                     out(25_000_000, PQ_POOL)]),
      bad("redemption-input-count")),
     ("legacy spending conditions not satisfied",
@@ -136,12 +135,12 @@ tx_vectors = [
     ("signature uses SIGHASH_SINGLE",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(3,))]),
      bad("redemption-sighash-type")),
-    ("Taproot key-path signature with SIGHASH_DEFAULT",
-     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=TAPROOT,
+    ("Taproot key-path SIGHASH_DEFAULT metadata on a P2PK redemption",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC,
                         inputs=[txin(sighash_types=(0,), taproot=True)]),
      ok_redemption()),
-    ("Taproot script-path signature with SIGHASH_DEFAULT",
-     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=TAPROOT,
+    ("Taproot script-path SIGHASH_DEFAULT metadata on a P2PK redemption",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC,
                         inputs=[txin(sighash_types=(0,), taproot=True)]),
      ok_redemption()),
     ("SIGHASH_DEFAULT on a non-Taproot input",
@@ -158,25 +157,25 @@ tx_vectors = [
                         finders=[out(25_000_000, P2PKH_OTHER)]),
      bad("redemption-finder-output")),
     ("partial redemption has no reserve output at index 1",
-     HEIGHT, 0, tx([coin(50 * BTC)],
-                   [out(49 * BTC, P2PKH), out(75_000_000, PQ_POOL),
+     HEIGHT, 0, tx([coin(50 * BTC, P2PK)],
+                   [out(49 * BTC, P2PK), out(75_000_000, PQ_POOL),
                     out(25_000_000, PQ_OTHER)]),
      bad("redemption-reserve-missing")),
     ("reserve deposit is one satoshi short",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, deposit=74_999_999),
      bad("redemption-reserve-short")),
     ("outputs in the wrong order",
-     HEIGHT, 0, tx([coin(50 * BTC)],
-                   [out(75_000_000, RESERVE), out(49 * BTC, P2PKH),
+     HEIGHT, 0, tx([coin(50 * BTC, P2PK)],
+                   [out(75_000_000, RESERVE), out(49 * BTC, P2PK),
                     out(25_000_000, PQ_POOL)]),
      bad("redemption-full-over-cap")),
     ("extra non-post-quantum finder output",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC,
                         finders=[out(25_000_000, PQ_POOL), out(0, "6a00")]),
      bad("redemption-finder-output")),
-    ("ordinary spend of a legacy coin after the sunset",
+    ("ordinary non-rescue spend of a P2PKH coin after the sunset",
      HEIGHT, 0, tx([coin(BTC // 2)], [out(BTC // 2 - 1000, PQ_OTHER)]),
-     bad("redemption-reserve-missing")),
+     bad("redemption-not-redeemable")),
     ("ordinary spend of a post-quantum coin is unaffected",
      HEIGHT, 0, tx([coin(BTC, PQ_OTHER)], [out(BTC - 1000, PQ_POOL)]),
      {"valid": True, "reason": "ok-not-redemption"}),
@@ -190,26 +189,40 @@ tx_vectors = [
      bad("redemption-fee-over-cap")),
     ("cap is zero: no redemption is possible",
      HEIGHT, 27_000_000 * BTC, partial(50 * BTC, 50 * BTC - 1), bad("redemption-fee-over-cap")),
-    # Two-stage redemption and the sunset-valid path.
-    ("grace period: P2PK partial redemption is allowed",
-     IN_GRACE, 0, partial(50 * BTC, 49 * BTC, script=P2PK), ok_redemption()),
-    ("grace period: uncompressed-key P2PK full redemption is allowed",
-     IN_GRACE, 0, full(BTC // 2, script=P2PK_UNCOMPRESSED), ok_redemption()),
-    ("grace period: P2PKH redemption is not yet allowed",
-     IN_GRACE, 0, partial(50 * BTC, 49 * BTC), bad("redemption-not-yet-redeemable")),
-    ("last block of the grace period: P2PKH redemption is not yet allowed",
-     H_REDEEM - 1, 0, partial(50 * BTC, 49 * BTC), bad("redemption-not-yet-redeemable")),
-    ("first block at H_redeem: P2PKH redemption is allowed",
-     H_REDEEM, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
-    ("grace period: sunset-valid spend of a P2PKH coin",
-     IN_GRACE, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
-    ("after H_redeem: sunset-valid spend is still allowed",
+    # P2PK-only redemption and the sunset-valid rescue path.
+    ("P2PK partial redemption is allowed shortly after the sunset",
+     EARLY_HEIGHT, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
+    ("uncompressed-key P2PK full redemption is allowed shortly after the sunset",
+     EARLY_HEIGHT, 0, full(BTC // 2, script=P2PK_UNCOMPRESSED), ok_redemption()),
+    ("P2PKH redemption is not redeemable shortly after the sunset",
+     EARLY_HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=P2PKH),
+     bad("redemption-not-redeemable")),
+    ("P2PKH redemption is not redeemable more than five years after the sunset",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=P2PKH),
+     bad("redemption-not-redeemable")),
+    ("P2PK redemption is allowed at the sunset height",
+     H_SUNSET, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
+    ("P2WPKH redemption is not redeemable at the sunset height",
+     H_SUNSET, 0, partial(50 * BTC, 49 * BTC, script=P2WPKH),
+     bad("redemption-not-redeemable")),
+    ("P2WPKH redemption is not redeemable more than five years after the sunset",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=P2WPKH),
+     bad("redemption-not-redeemable")),
+    ("P2TR redemption is not redeemable shortly after the sunset",
+     EARLY_HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=P2TR),
+     bad("redemption-not-redeemable")),
+    ("P2TR redemption is not redeemable more than five years after the sunset",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, script=P2TR),
+     bad("redemption-not-redeemable")),
+    ("sunset-valid spend of a P2PKH coin shortly after the sunset",
+     EARLY_HEIGHT, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
+    ("sunset-valid spend is still allowed long after the sunset",
      HEIGHT, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend with full-redemption-shaped outputs is not a redemption",
      HEIGHT, 0, sunset_valid_redemption_shaped_spend(BTC // 2),
      {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend of a P2PK coin (if a rescue protocol covered it)",
-     IN_GRACE, 0, sunset_valid_spend(50 * BTC, P2PK), {"valid": True, "reason": "ok-sunset"}),
+     EARLY_HEIGHT, 0, sunset_valid_spend(50 * BTC, P2PK), {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend with a second restricted input that is not sunset-valid",
      HEIGHT, 0, tx([coin(BTC), coin(BTC, P2PKH_OTHER)], [out(2 * BTC - 1000, PQ_OTHER)],
                    inputs=[txin(sunset_valid=True), txin()]),
@@ -226,13 +239,13 @@ tx_vectors = [
                         finders=[out(24_000_000, PQ_POOL)]),
      ok_redemption()),
     ("partial redemption has only a remainder output",
-     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH)]),
+     HEIGHT, 0, tx([coin(50 * BTC, P2PK)], [out(49 * BTC, P2PK)]),
      bad("redemption-output-count")),
     ("full redemption has no outputs",
-     HEIGHT, 0, tx([coin(BTC // 2)], []),
+     HEIGHT, 0, tx([coin(BTC // 2, P2PK)], []),
      bad("redemption-output-count")),
     ("full redemption reserve output is missing",
-     HEIGHT, 0, tx([coin(BTC // 2)], [out(BTC // 2, PQ_POOL)]),
+     HEIGHT, 0, tx([coin(BTC // 2, P2PK)], [out(BTC // 2, PQ_POOL)]),
      bad("redemption-reserve-missing")),
     ("full redemption reserve deposit is one satoshi short",
      HEIGHT, 0, full(BTC // 2, deposit=37_499_999,
@@ -352,10 +365,10 @@ block_vectors = [
 sunset_spend = sunset_valid_spend(50 * BTC)
 sunset_redemption_shaped_spend = sunset_valid_redemption_shaped_spend(BTC // 2)
 block_vectors += [
-    ("grace period: block with a P2PK redemption",
-     0, [out(50 * BTC >> (IN_GRACE // 210_000), PQ_POOL)],
-     [partial(50 * BTC, 49 * BTC, script=P2PK)],
-     {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE, []),
+    ("block with a P2PK redemption shortly after the sunset",
+     0, [out(50 * BTC >> (EARLY_HEIGHT // 210_000), PQ_POOL)],
+     [partial(50 * BTC, 49 * BTC)],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}, EARLY_HEIGHT, []),
     ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
      0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}, HEIGHT, []),
@@ -365,12 +378,11 @@ block_vectors += [
 ]
 
 data = {
-    "description": "Test vectors for the PWLR public-split and fixed reserve-release model. "
+    "description": "Test vectors for the PWLR P2PK-only redemption and fixed reserve-release model. "
                    "Amounts are in satoshis; "
                    "scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a "
                    "32-byte push), and the reserve script is the placeholder 60025057.",
     "h_sunset": H_SUNSET,
-    "h_redeem": H_REDEEM,
     "cap": [{"description": d, "redeemed_before": r, "expected_cap": c} for d, r, c in cap_vectors],
     "transactions": [{"description": d, "height": h, "redeemed_before": r, "tx": t, "expected": e}
                      for d, h, r, t, e in tx_vectors],

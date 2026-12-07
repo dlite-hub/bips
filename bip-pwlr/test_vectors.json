@@ -1,7 +1,6 @@
 {
-  "description": "Test vectors for the PWLR public-split and fixed reserve-release model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push), and the reserve script is the placeholder 60025057.",
+  "description": "Test vectors for the PWLR P2PK-only redemption and fixed reserve-release model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push), and the reserve script is the placeholder 60025057.",
   "h_sunset": 1000000,
-  "h_redeem": 1262800,
   "cap": [
     {
       "description": "no value redeemed yet",
@@ -42,13 +41,13 @@
   "transactions": [
     {
       "description": "partial redemption of 1 BTC from a 50 BTC coin",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -63,7 +62,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -82,13 +81,13 @@
     },
     {
       "description": "partial redemption with F above the cap",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -103,7 +102,7 @@
         "outputs": [
           {
             "value": 4899999999,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000001,
@@ -122,13 +121,13 @@
     },
     {
       "description": "partial redemption with zero F",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -143,7 +142,7 @@
         "outputs": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 0,
@@ -162,13 +161,13 @@
     },
     {
       "description": "remainder sent to a different script",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -202,13 +201,13 @@
     },
     {
       "description": "partial redemption leaving a zero-value remainder",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -223,7 +222,7 @@
         "outputs": [
           {
             "value": 0,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 37500000,
@@ -242,13 +241,13 @@
     },
     {
       "description": "full redemption of a 0.5 BTC coin",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -278,13 +277,13 @@
     },
     {
       "description": "full redemption of a coin larger than the cap",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 200000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -314,13 +313,13 @@
     },
     {
       "description": "redemption with two inputs",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 100000000,
@@ -346,7 +345,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -365,13 +364,13 @@
     },
     {
       "description": "legacy spending conditions not satisfied",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -386,7 +385,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -405,13 +404,13 @@
     },
     {
       "description": "signature uses SIGHASH_SINGLE",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -426,7 +425,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -444,14 +443,14 @@
       }
     },
     {
-      "description": "Taproot key-path signature with SIGHASH_DEFAULT",
-      "height": 1262810,
+      "description": "Taproot key-path SIGHASH_DEFAULT metadata on a P2PK redemption",
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "51205555555555555555555555555555555555555555555555555555555555555555"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -467,7 +466,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "51205555555555555555555555555555555555555555555555555555555555555555"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -485,14 +484,14 @@
       }
     },
     {
-      "description": "Taproot script-path signature with SIGHASH_DEFAULT",
-      "height": 1262810,
+      "description": "Taproot script-path SIGHASH_DEFAULT metadata on a P2PK redemption",
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "51205555555555555555555555555555555555555555555555555555555555555555"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -508,7 +507,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "51205555555555555555555555555555555555555555555555555555555555555555"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -527,13 +526,13 @@
     },
     {
       "description": "SIGHASH_DEFAULT on a non-Taproot input",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -548,7 +547,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -567,13 +566,13 @@
     },
     {
       "description": "empty signature alongside SIGHASH_ALL",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -589,7 +588,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -608,13 +607,13 @@
     },
     {
       "description": "signature uses SIGHASH_ALL|ANYONECANPAY",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -629,7 +628,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -648,13 +647,13 @@
     },
     {
       "description": "finder output is not post-quantum",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -669,7 +668,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -688,13 +687,13 @@
     },
     {
       "description": "partial redemption has no reserve output at index 1",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -709,7 +708,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -728,13 +727,13 @@
     },
     {
       "description": "reserve deposit is one satoshi short",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -749,7 +748,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 74999999,
@@ -768,13 +767,13 @@
     },
     {
       "description": "outputs in the wrong order",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -793,7 +792,7 @@
           },
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 25000000,
@@ -808,13 +807,13 @@
     },
     {
       "description": "extra non-post-quantum finder output",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -829,7 +828,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -851,8 +850,8 @@
       }
     },
     {
-      "description": "ordinary spend of a legacy coin after the sunset",
-      "height": 1262810,
+      "description": "ordinary non-rescue spend of a P2PKH coin after the sunset",
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -879,12 +878,12 @@
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-reserve-missing"
+        "reason": "redemption-not-redeemable"
       }
     },
     {
       "description": "ordinary spend of a post-quantum coin is unaffected",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -948,13 +947,13 @@
     },
     {
       "description": "after the first halving, 0.5 BTC fee is allowed",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 100000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -969,7 +968,7 @@
         "outputs": [
           {
             "value": 4950000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 37500000,
@@ -988,13 +987,13 @@
     },
     {
       "description": "after the first halving, 0.6 BTC fee is over the cap",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 100000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1009,7 +1008,7 @@
         "outputs": [
           {
             "value": 4940000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 45000000,
@@ -1028,13 +1027,13 @@
     },
     {
       "description": "cap is zero: no redemption is possible",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 2700000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1049,7 +1048,7 @@
         "outputs": [
           {
             "value": 4999999999,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 1,
@@ -1067,7 +1066,7 @@
       }
     },
     {
-      "description": "grace period: P2PK partial redemption is allowed",
+      "description": "P2PK partial redemption is allowed shortly after the sunset",
       "height": 1000010,
       "redeemed_before": 0,
       "tx": {
@@ -1107,7 +1106,7 @@
       }
     },
     {
-      "description": "grace period: uncompressed-key P2PK full redemption is allowed",
+      "description": "uncompressed-key P2PK full redemption is allowed shortly after the sunset",
       "height": 1000010,
       "redeemed_before": 0,
       "tx": {
@@ -1143,7 +1142,7 @@
       }
     },
     {
-      "description": "grace period: P2PKH redemption is not yet allowed",
+      "description": "P2PKH redemption is not redeemable shortly after the sunset",
       "height": 1000010,
       "redeemed_before": 0,
       "tx": {
@@ -1179,12 +1178,12 @@
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-not-yet-redeemable"
+        "reason": "redemption-not-redeemable"
       }
     },
     {
-      "description": "last block of the grace period: P2PKH redemption is not yet allowed",
-      "height": 1262799,
+      "description": "P2PKH redemption is not redeemable more than five years after the sunset",
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1219,18 +1218,18 @@
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-not-yet-redeemable"
+        "reason": "redemption-not-redeemable"
       }
     },
     {
-      "description": "first block at H_redeem: P2PKH redemption is allowed",
-      "height": 1262800,
+      "description": "P2PK redemption is allowed at the sunset height",
+      "height": 1000000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1245,7 +1244,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -1263,7 +1262,167 @@
       }
     },
     {
-      "description": "grace period: sunset-valid spend of a P2PKH coin",
+      "description": "P2WPKH redemption is not redeemable at the sunset height",
+      "height": 1000000,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "00145555555555555555555555555555555555555555"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "00145555555555555555555555555555555555555555"
+          },
+          {
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-redeemable"
+      }
+    },
+    {
+      "description": "P2WPKH redemption is not redeemable more than five years after the sunset",
+      "height": 1300000,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "00145555555555555555555555555555555555555555"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "00145555555555555555555555555555555555555555"
+          },
+          {
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-redeemable"
+      }
+    },
+    {
+      "description": "P2TR redemption is not redeemable shortly after the sunset",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "51206666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "51206666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-redeemable"
+      }
+    },
+    {
+      "description": "P2TR redemption is not redeemable more than five years after the sunset",
+      "height": 1300000,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "51206666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "51206666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-redeemable"
+      }
+    },
+    {
+      "description": "sunset-valid spend of a P2PKH coin shortly after the sunset",
       "height": 1000010,
       "redeemed_before": 0,
       "tx": {
@@ -1295,8 +1454,8 @@
       }
     },
     {
-      "description": "after H_redeem: sunset-valid spend is still allowed",
-      "height": 1262810,
+      "description": "sunset-valid spend is still allowed long after the sunset",
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1328,7 +1487,7 @@
     },
     {
       "description": "sunset-valid spend with full-redemption-shaped outputs is not a redemption",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1396,7 +1555,7 @@
     },
     {
       "description": "sunset-valid spend with a second restricted input that is not sunset-valid",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1439,13 +1598,13 @@
     },
     {
       "description": "partial redemption with zero finder outputs",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1460,7 +1619,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 100000000,
@@ -1475,13 +1634,13 @@
     },
     {
       "description": "full redemption with zero finder outputs",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1507,13 +1666,13 @@
     },
     {
       "description": "partial redemption with a 0.01 BTC ordinary fee",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1528,7 +1687,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
             "value": 75000000,
@@ -1547,13 +1706,13 @@
     },
     {
       "description": "partial redemption has only a remainder output",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1568,7 +1727,7 @@
         "outputs": [
           {
             "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ]
       },
@@ -1579,13 +1738,13 @@
     },
     {
       "description": "full redemption has no outputs",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1606,13 +1765,13 @@
     },
     {
       "description": "full redemption reserve output is missing",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1638,13 +1797,13 @@
     },
     {
       "description": "full redemption reserve deposit is one satoshi short",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           }
         ],
         "inputs": [
@@ -1674,7 +1833,7 @@
     },
     {
       "description": "reserve transaction releases exactly floor(Q / K)",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1706,7 +1865,7 @@
     },
     {
       "description": "reserve transaction releases one satoshi too much",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1738,7 +1897,7 @@
     },
     {
       "description": "reserve transaction releases one satoshi too little",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1770,7 +1929,7 @@
     },
     {
       "description": "reserve transaction mixes a post-quantum input",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1813,7 +1972,7 @@
     },
     {
       "description": "reserve transaction pays a normal output script",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1845,7 +2004,7 @@
     },
     {
       "description": "reserve transaction has two outputs",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1881,7 +2040,7 @@
     },
     {
       "description": "reserve input has a nonempty scriptSig",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1914,7 +2073,7 @@
     },
     {
       "description": "reserve input has a nonempty witness",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1949,7 +2108,7 @@
     },
     {
       "description": "ordinary transaction donates to the reserve",
-      "height": 1262810,
+      "height": 1300000,
       "redeemed_before": 0,
       "tx": {
         "spent": [
@@ -1986,7 +2145,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78127000,
@@ -1998,7 +2157,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2013,7 +2172,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2061,7 +2220,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2077,7 +2236,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2092,7 +2251,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2117,7 +2276,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78126000,
@@ -2133,7 +2292,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2148,7 +2307,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2196,7 +2355,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78127000,
@@ -2208,7 +2367,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2223,7 +2382,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2271,7 +2430,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2283,7 +2442,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2298,7 +2457,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2314,7 +2473,7 @@
             "spent": [
               {
                 "value": 2000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2329,7 +2488,7 @@
             "outputs": [
               {
                 "value": 1900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2354,7 +2513,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78127001,
@@ -2366,7 +2525,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2381,7 +2540,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2429,7 +2588,7 @@
       "redeemed_before": 99999970000000,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2441,7 +2600,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2456,7 +2615,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2481,7 +2640,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78127000,
@@ -2531,7 +2690,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 79125000,
@@ -2543,7 +2702,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2558,7 +2717,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2609,7 +2768,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2680,7 +2839,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2703,7 +2862,7 @@
         "reserve-second:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2750,7 +2909,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2762,7 +2921,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2777,7 +2936,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2838,7 +2997,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2885,7 +3044,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 79125000,
@@ -2897,7 +3056,7 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               }
             ],
             "inputs": [
@@ -2912,7 +3071,7 @@
             "outputs": [
               {
                 "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
                 "value": 75000000,
@@ -2961,7 +3120,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
@@ -2983,7 +3142,7 @@
         "reserve-main:0"
       ],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 79125000,
@@ -3024,7 +3183,7 @@
       }
     },
     {
-      "description": "grace period: block with a P2PK redemption",
+      "description": "block with a P2PK redemption shortly after the sunset",
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
@@ -3080,7 +3239,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78126000,
@@ -3124,7 +3283,7 @@
       "redeemed_before": 0,
       "reserve_before": [],
       "block": {
-        "height": 1262810,
+        "height": 1300000,
         "coinbase_outputs": [
           {
             "value": 78125000,
