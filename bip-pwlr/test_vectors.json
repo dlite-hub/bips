@@ -1,5 +1,5 @@
 {
-  "description": "Test vectors for the PWLR reference model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push).",
+  "description": "Test vectors for the PWLR public-split reference model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push), and the reserve script is the placeholder 60025057.",
   "h_sunset": 1000000,
   "h_redeem": 1262800,
   "cap": [
@@ -66,8 +66,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -77,7 +81,7 @@
       }
     },
     {
-      "description": "partial redemption with fee above the cap",
+      "description": "partial redemption with F above the cap",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -102,8 +106,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000001,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -113,7 +121,7 @@
       }
     },
     {
-      "description": "partial redemption with zero fee",
+      "description": "partial redemption with zero F",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -139,7 +147,11 @@
           },
           {
             "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "script": "60025057"
+          },
+          {
+            "value": 0,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -174,8 +186,12 @@
             "script": "76a914222222222222222222222222222222222222222288ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -210,8 +226,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 37500000,
+            "script": "60025057"
+          },
+          {
+            "value": 12500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -242,8 +262,12 @@
         ],
         "outputs": [
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 37500000,
+            "script": "60025057"
+          },
+          {
+            "value": 12500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -274,8 +298,12 @@
         ],
         "outputs": [
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 150000000,
+            "script": "60025057"
+          },
+          {
+            "value": 50000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -317,12 +345,16 @@
         ],
         "outputs": [
           {
-            "value": 5000000000,
+            "value": 4900000000,
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -357,8 +389,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -393,8 +429,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -430,8 +470,12 @@
             "script": "51205555555555555555555555555555555555555555555555555555555555555555"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -467,8 +511,12 @@
             "script": "51205555555555555555555555555555555555555555555555555555555555555555"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -503,8 +551,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -540,8 +592,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -576,8 +632,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -587,7 +647,7 @@
       }
     },
     {
-      "description": "payee is not a post-quantum output",
+      "description": "finder output is not post-quantum",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -612,18 +672,22 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a1976a914222222222222222222222222222222222222222288ac"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "76a914222222222222222222222222222222222222222288ac"
           }
         ]
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-payee-commitment"
+        "reason": "redemption-finder-output"
       }
     },
     {
-      "description": "payee commitment uses OP_PUSHDATA1 for a 34-byte payee",
+      "description": "partial redemption has no reserve output at index 1",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -648,18 +712,22 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a4c225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 25000000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ]
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-payee-commitment"
+        "reason": "redemption-reserve-missing"
       }
     },
     {
-      "description": "payee commitment uses OP_PUSHDATA2 for a 34-byte payee",
+      "description": "reserve deposit is one satoshi short",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -684,86 +752,18 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a4d22005320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-          }
-        ]
-      },
-      "expected": {
-        "valid": false,
-        "reason": "redemption-payee-commitment"
-      }
-    },
-    {
-      "description": "payee commitment has a trailing byte",
-      "height": 1262810,
-      "redeemed_before": 0,
-      "tx": {
-        "spent": [
-          {
-            "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
-          }
-        ],
-        "inputs": [
-          {
-            "script_valid": true,
-            "sunset_valid": false,
-            "sighash_types": [
-              1
-            ]
-          }
-        ],
-        "outputs": [
-          {
-            "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
+            "value": 74999999,
+            "script": "60025057"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00"
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-payee-commitment"
-      }
-    },
-    {
-      "description": "payee commitment carries value",
-      "height": 1262810,
-      "redeemed_before": 0,
-      "tx": {
-        "spent": [
-          {
-            "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
-          }
-        ],
-        "inputs": [
-          {
-            "script_valid": true,
-            "sunset_valid": false,
-            "sighash_types": [
-              1
-            ]
-          }
-        ],
-        "outputs": [
-          {
-            "value": 4899999000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
-          },
-          {
-            "value": 1000,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-          }
-        ]
-      },
-      "expected": {
-        "valid": false,
-        "reason": "redemption-payee-commitment"
+        "reason": "redemption-reserve-short"
       }
     },
     {
@@ -788,22 +788,26 @@
         ],
         "outputs": [
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
           },
           {
             "value": 4900000000,
             "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-remainder-script"
+        "reason": "redemption-full-over-cap"
       }
     },
     {
-      "description": "extra output",
+      "description": "extra non-post-quantum finder output",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
@@ -828,8 +832,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           {
             "value": 0,
@@ -839,7 +847,7 @@
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-output-count"
+        "reason": "redemption-finder-output"
       }
     },
     {
@@ -871,7 +879,7 @@
       },
       "expected": {
         "valid": false,
-        "reason": "redemption-payee-commitment"
+        "reason": "redemption-reserve-missing"
       }
     },
     {
@@ -964,8 +972,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 37500000,
+            "script": "60025057"
+          },
+          {
+            "value": 12500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1000,8 +1012,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 45000000,
+            "script": "60025057"
+          },
+          {
+            "value": 15000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1036,8 +1052,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
+            "value": 1,
+            "script": "60025057"
+          },
+          {
             "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1072,8 +1092,12 @@
             "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1104,8 +1128,12 @@
         ],
         "outputs": [
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 37500000,
+            "script": "60025057"
+          },
+          {
+            "value": 12500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1140,8 +1168,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1176,8 +1208,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1212,8 +1248,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1312,8 +1352,12 @@
             "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
-            "value": 0,
-            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 25000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
       },
@@ -1396,17 +1440,527 @@
         "valid": false,
         "reason": "redemption-input-count"
       }
+    },
+    {
+      "description": "partial redemption with zero finder outputs",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 100000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "full redemption with zero finder outputs",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 50000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "partial redemption with a 0.01 BTC ordinary fee",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 75000000,
+            "script": "60025057"
+          },
+          {
+            "value": 24000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "partial redemption has only a remainder output",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-output-count"
+      }
+    },
+    {
+      "description": "full redemption has no outputs",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": []
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-output-count"
+      }
+    },
+    {
+      "description": "full redemption reserve output is missing",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 50000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-reserve-missing"
+      }
+    },
+    {
+      "description": "full redemption reserve deposit is one satoshi short",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 37499999,
+            "script": "60025057"
+          },
+          {
+            "value": 12000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-reserve-short"
+      }
+    },
+    {
+      "description": "reserve transaction releases exactly floor(Q / K)",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2015000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-reserve"
+      }
+    },
+    {
+      "description": "reserve transaction releases one satoshi too much",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2014999999,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-release-over"
+      }
+    },
+    {
+      "description": "reserve transaction mixes a post-quantum input",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          },
+          {
+            "value": 100000000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          },
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2115000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-input"
+      }
+    },
+    {
+      "description": "reserve transaction pays a normal output script",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2015000000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-output-script"
+      }
+    },
+    {
+      "description": "reserve transaction has two outputs",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 1000000000,
+            "script": "60025057"
+          },
+          {
+            "value": 1015000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-output-count"
+      }
+    },
+    {
+      "description": "reserve input has a nonempty scriptSig",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ],
+            "script_sig": "00"
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2015000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-input"
+      }
+    },
+    {
+      "description": "reserve input has a nonempty witness",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 2016000000,
+            "script": "60025057"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ],
+            "witness": [
+              "00"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 2015000000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "reserve-input"
+      }
+    },
+    {
+      "description": "ordinary transaction donates to the reserve",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 100000000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 99999000,
+            "script": "60025057"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-not-redemption"
+      }
     }
   ],
   "blocks": [
     {
-      "description": "block with one redemption, whole coinbase to the payee",
+      "description": "block with one redemption and an ordinary transaction",
       "redeemed_before": 0,
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 178127000,
+            "value": 78127000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1433,8 +1987,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           },
@@ -1470,13 +2028,13 @@
       }
     },
     {
-      "description": "zero-value witness commitment alongside the payee output",
+      "description": "zero-value witness commitment alongside an arbitrary coinbase output",
       "redeemed_before": 0,
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 178125000,
+            "value": 78125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           {
@@ -1507,8 +2065,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }
@@ -1521,17 +2083,91 @@
       }
     },
     {
-      "description": "coinbase splits the reward with another script",
+      "description": "coinbase splits the reward between arbitrary scripts",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78126000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "value": 1000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 100000000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 99998000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "coinbase pays an arbitrary script",
       "redeemed_before": 0,
       "block": {
         "height": 1262810,
         "coinbase_outputs": [
           {
             "value": 78127000,
-            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-          },
-          {
-            "value": 100000000,
             "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
@@ -1558,8 +2194,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           },
@@ -1589,79 +2229,9 @@
         ]
       },
       "expected": {
-        "valid": false,
-        "reason": "coinbase-payee-mismatch",
-        "redeemed_after": 0
-      }
-    },
-    {
-      "description": "coinbase pays a script other than the payee",
-      "redeemed_before": 0,
-      "block": {
-        "height": 1262810,
-        "coinbase_outputs": [
-          {
-            "value": 178127000,
-            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-          }
-        ],
-        "txs": [
-          {
-            "spent": [
-              {
-                "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
-              }
-            ],
-            "inputs": [
-              {
-                "script_valid": true,
-                "sunset_valid": false,
-                "sighash_types": [
-                  1
-                ]
-              }
-            ],
-            "outputs": [
-              {
-                "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
-              },
-              {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-              }
-            ]
-          },
-          {
-            "spent": [
-              {
-                "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-              }
-            ],
-            "inputs": [
-              {
-                "script_valid": true,
-                "sunset_valid": false,
-                "sighash_types": [
-                  1
-                ]
-              }
-            ],
-            "outputs": [
-              {
-                "value": 99998000,
-                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-              }
-            ]
-          }
-        ]
-      },
-      "expected": {
-        "valid": false,
-        "reason": "coinbase-payee-mismatch",
-        "redeemed_after": 0
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
       }
     },
     {
@@ -1671,7 +2241,7 @@
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 278125000,
+            "value": 78125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1698,8 +2268,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           },
@@ -1725,8 +2299,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }
@@ -1745,7 +2323,7 @@
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 178127001,
+            "value": 78127001,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1772,8 +2350,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           },
@@ -1815,7 +2397,7 @@
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 178125000,
+            "value": 78125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1842,8 +2424,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }
@@ -1903,13 +2489,153 @@
       }
     },
     {
+      "description": "block with one redemption and one reserve transaction pays an arbitrary coinbase script",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 79125000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "two reserve transactions in one block",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78125000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 2016000000,
+                "script": "60025057"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 2015000000,
+                "script": "60025057"
+              }
+            ]
+          },
+          {
+            "spent": [
+              {
+                "value": 1008000000,
+                "script": "60025057"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 1007500000,
+                "script": "60025057"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "block-multiple-reserve",
+        "redeemed_after": 0
+      }
+    },
+    {
       "description": "grace period: block with a P2PK redemption",
       "redeemed_before": 0,
       "block": {
         "height": 1000010,
         "coinbase_outputs": [
           {
-            "value": 412500000,
+            "value": 312500000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1936,8 +2662,12 @@
                 "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }
@@ -1999,7 +2729,7 @@
         "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 178125000,
+            "value": 78125000,
             "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
@@ -2026,8 +2756,12 @@
                 "script": "76a914111111111111111111111111111111111111111188ac"
               },
               {
-                "value": 0,
-                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "value": 75000000,
+                "script": "60025057"
+              },
+              {
+                "value": 25000000,
+                "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }

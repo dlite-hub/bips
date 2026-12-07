@@ -2,7 +2,7 @@
 """Reference model of the PWLR consensus rules.
 
 This is an executable description of the rules in bip-pwlr.md, not a node
-implementation. Two things are stand-ins:
+implementation. Three aspects are stand-ins:
 
 * Legacy script, signature and sunset-rule validation is not performed.
   Each input states whether its original legacy spending conditions are
@@ -16,6 +16,9 @@ implementation. Two things are stand-ins:
 * What counts as a post-quantum output is defined by the sunset proposal PWLR
   is deployed with. As a placeholder, this model treats a witness version 3
   output with a 32-byte program (OP_3 <32 bytes>) as post-quantum.
+* Reserve inputs' scriptSig and witness emptiness is checked structurally, but
+  the pre-activation anyone-can-spend behavior of RESERVE_SCRIPT is assumed
+  rather than executed.
 
 Run with no arguments to check every case in test_vectors.json.
 """
@@ -24,22 +27,22 @@ import json
 import os
 import sys
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 # Parameters ------------------------------------------------------------------
 
 CAP_MAX = 100_000_000                 # 1 BTC, in satoshis
 R_HALF = 1_000_000 * 100_000_000      # 1,000,000 BTC, in satoshis
 GRACE = 262_800                       # blocks from H_sunset to H_redeem (~5 years)
+RESERVE_SCRIPT = bytes.fromhex("60025057")  # OP_16 <2 bytes 0x5057>
+RESERVE_RELEASE = 2_016               # reserve release period, in blocks
+FINDER_DIVISOR = 4                    # finder may receive at most floor(F / 4)
 
 # Verified 64-byte Schnorr signatures use DEFAULT; verified 65-byte Schnorr
 # and ECDSA signatures use the sighash type in their last byte.
 SIGHASH_DEFAULT = 0x00                # Taproot key-path or script-path default
 SIGHASH_ALL = 0x01                    # Commits to all outputs
 
-OP_RETURN = 0x6A
-OP_PUSHDATA1 = 0x4C
-OP_PUSHDATA2 = 0x4D
 OP_3 = 0x53
 OP_CHECKSIG = 0xAC
 
@@ -66,6 +69,8 @@ class TxIn:
     # Sighash type per successfully verified signature; None is ignored.
     sighash_types: List[Optional[int]] = field(default_factory=lambda: [SIGHASH_ALL])
     taproot: bool = False
+    script_sig: bytes = b""
+    witness: List[bytes] = field(default_factory=list)
 
 
 @dataclass
@@ -96,38 +101,15 @@ def is_p2pk(script: bytes) -> bool:
 
 
 def is_restricted(coin: Coin, height: int, h_sunset: int) -> bool:
-    return height >= h_sunset and not is_post_quantum(coin.script)
+    # The fixed reserve script is exempt even though it is not post-quantum.
+    return (coin.script != RESERVE_SCRIPT and height >= h_sunset
+            and not is_post_quantum(coin.script))
 
 
 def is_redeemable(coin: Coin, height: int, h_sunset: int) -> bool:
     if not is_restricted(coin, height, h_sunset):
         return False
     return height >= h_sunset + GRACE or is_p2pk(coin.script)
-
-
-def parse_payee_commitment(out: TxOut) -> Optional[bytes]:
-    """Return the payee script if `out` is a valid payee commitment, else None.
-
-    A payee commitment has value zero and a scriptPubKey of OP_RETURN followed
-    by exactly one data push containing the payee script, which must be a
-    post-quantum output.
-    """
-    s = out.script
-    if out.value != 0 or len(s) < 2 or s[0] != OP_RETURN:
-        return None
-    op = s[1]
-    if 1 <= op <= 75:
-        n, start = op, 2
-    elif op == OP_PUSHDATA1 and len(s) >= 3 and s[2] >= 76:
-        n, start = s[2], 3
-    elif op == OP_PUSHDATA2 and len(s) >= 4 and int.from_bytes(s[2:4], "little") >= 256:
-        n, start = int.from_bytes(s[2:4], "little"), 4
-    else:
-        return None
-    data = s[start:]
-    if len(data) != n or not is_post_quantum(data):
-        return None
-    return data
 
 
 def block_subsidy(height: int) -> int:
@@ -148,13 +130,34 @@ class TxResult:
     valid: bool
     reason: str
     is_redemption: bool = False
+    is_reserve: bool = False
     fee: int = 0
-    payee: Optional[bytes] = None
+    redeemed: int = 0
 
 
 def check_transaction(tx: Tx, height: int, h_sunset: int,
                       redeemed_before: int) -> TxResult:
     fee = sum(c.value for c in tx.spent) - sum(o.value for o in tx.outputs)
+
+    # Reserve spends are classified first. Mixing reserve and ordinary inputs
+    # cannot turn the reserve output into an unrestricted spend.
+    if height >= h_sunset and any(c.script == RESERVE_SCRIPT for c in tx.spent):
+        if (len(tx.inputs) != len(tx.spent)
+                or any(c.script != RESERVE_SCRIPT for c in tx.spent)
+                or any(txin.script_sig or txin.witness for txin in tx.inputs)):
+            return TxResult(False, "reserve-input")
+        if len(tx.outputs) != 1:
+            return TxResult(False, "reserve-output-count")
+        reserve_out = tx.outputs[0]
+        if reserve_out.script != RESERVE_SCRIPT:
+            return TxResult(False, "reserve-output-script")
+        q = sum(c.value for c in tx.spent)
+        if reserve_out.value < q - q // RESERVE_RELEASE:
+            return TxResult(False, "reserve-release-over")
+        if fee < 0:
+            return TxResult(False, "outputs-exceed-inputs")
+        return TxResult(True, "ok-reserve", is_reserve=True, fee=fee)
+
     if fee < 0:
         return TxResult(False, "outputs-exceed-inputs")
 
@@ -165,7 +168,8 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
 
     # A sunset-valid spend is never a redemption, even if its outputs have the
     # redemption form, so it does not count toward R or trigger block rules.
-    if all(tx.inputs[i].sunset_valid for i in restricted):
+    if (len(tx.inputs) == len(tx.spent)
+            and all(tx.inputs[i].sunset_valid for i in restricted)):
         return TxResult(True, "ok-sunset", fee=fee)
 
     # From here on, the transaction must be a redemption transaction.
@@ -190,34 +194,50 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
 
     v_in = coin.value
 
-    # Rule 4: output form.
-    if len(tx.outputs) == 2:
-        remainder, commitment = tx.outputs
-        if remainder.script != coin.script:
-            return TxResult(False, "redemption-remainder-script")
+    # Rule 4: output form. A matching first output identifies a partial
+    # redemption; otherwise the transaction has the full-redemption form.
+    partial = bool(tx.outputs) and tx.outputs[0].script == coin.script
+    if partial:
+        if len(tx.outputs) < 2:
+            return TxResult(False, "redemption-output-count")
+        remainder = tx.outputs[0]
         if remainder.value <= 0:
             return TxResult(False, "redemption-remainder-zero")
         v_out = remainder.value
-    elif len(tx.outputs) == 1:
-        commitment = tx.outputs[0]
+        reserve_out = tx.outputs[1]
+        finder_outputs = tx.outputs[2:]
+    else:
+        if len(tx.outputs) < 1:
+            return TxResult(False, "redemption-output-count")
+        # Preserve the specific remainder-script diagnostic for an apparent
+        # partial redemption whose reserve deposit is otherwise in position.
+        if (v_in > cap and tx.outputs[0].script != RESERVE_SCRIPT
+                and len(tx.outputs) >= 2
+                and tx.outputs[1].script == RESERVE_SCRIPT):
+            return TxResult(False, "redemption-remainder-script")
         if v_in > cap:
             return TxResult(False, "redemption-full-over-cap")
         v_out = 0
-    else:
-        return TxResult(False, "redemption-output-count")
+        reserve_out = tx.outputs[0]
+        finder_outputs = tx.outputs[1:]
 
-    payee = parse_payee_commitment(commitment)
-    if payee is None:
-        return TxResult(False, "redemption-payee-commitment")
-
-    # Rule 5: 0 < F <= CAP_h.
+    # Rule 5: 0 < F <= CAP_h, where F is the amount removed from the
+    # restricted coin rather than the transaction's ordinary fee.
     f = v_in - v_out
     if f <= 0:
         return TxResult(False, "redemption-fee-zero")
     if f > cap:
         return TxResult(False, "redemption-fee-over-cap")
 
-    return TxResult(True, "ok-redemption", is_redemption=True, fee=f, payee=payee)
+    if reserve_out.script != RESERVE_SCRIPT:
+        return TxResult(False, "redemption-reserve-missing")
+    if reserve_out.value < f - f // FINDER_DIVISOR:
+        return TxResult(False, "redemption-reserve-short")
+    if any(not is_post_quantum(o.script) for o in finder_outputs):
+        return TxResult(False, "redemption-finder-output")
+
+    return TxResult(True, "ok-redemption", is_redemption=True, fee=fee,
+                    redeemed=f)
 
 
 # Block rules -----------------------------------------------------------------
@@ -232,6 +252,7 @@ class BlockResult:
 def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResult:
     total_fees = 0
     redemptions = []
+    reserves = []
     for tx in block.txs:
         r = check_transaction(tx, block.height, h_sunset, redeemed_before)
         if not r.valid:
@@ -239,6 +260,8 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
         total_fees += r.fee
         if r.is_redemption:
             redemptions.append(r)
+        if r.is_reserve:
+            reserves.append(r)
 
     # Existing rule: coinbase may not claim more than subsidy plus fees.
     claimed = sum(o.value for o in block.coinbase_outputs)
@@ -249,14 +272,14 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
     if len(redemptions) > 1:
         return BlockResult(False, "block-multiple-redemptions", redeemed_before)
 
+    # Block rule 2: at most one reserve transaction.
+    if len(reserves) > 1:
+        return BlockResult(False, "block-multiple-reserve", redeemed_before)
+
     redeemed_after = redeemed_before
     if redemptions:
         r = redemptions[0]
-        # Block rule 2: every non-zero coinbase output pays the payee script.
-        for o in block.coinbase_outputs:
-            if o.value != 0 and o.script != r.payee:
-                return BlockResult(False, "coinbase-payee-mismatch", redeemed_before)
-        redeemed_after += r.fee
+        redeemed_after += r.redeemed
 
     return BlockResult(True, "ok", redeemed_after)
 
@@ -272,7 +295,9 @@ def _tx(d):
               inputs=[TxIn(script_valid=i["script_valid"],
                            sunset_valid=i.get("sunset_valid", False),
                            sighash_types=i["sighash_types"],
-                           taproot=i.get("taproot", False))
+                           taproot=i.get("taproot", False),
+                           script_sig=bytes.fromhex(i.get("script_sig", "")),
+                           witness=[bytes.fromhex(w) for w in i.get("witness", [])])
                       for i in d["inputs"]],
               outputs=[TxOut(o["value"], bytes.fromhex(o["script"])) for o in d["outputs"]])
 

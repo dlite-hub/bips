@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate test_vectors.json for the PWLR reference model.
+"""Generate public-split test vectors for the PWLR reference model.
 
 Every expected result below is written by hand from the specification in
 bip-pwlr.md. reference.py then checks that the model agrees with them.
@@ -24,23 +24,24 @@ P2PK_UNCOMPRESSED = "41" + "04" + "44" * 64 + "ac"
 TAPROOT = "5120" + "55" * 32
 PQ_POOL = "5320" + "aa" * 32                               # placeholder post-quantum output
 PQ_OTHER = "5320" + "bb" * 32
+RESERVE = "60025057"                                       # OP_16 <2 bytes 0x5057>
 WITNESS_COMMITMENT = "6a24aa21a9ed" + "00" * 32            # coinbase witness commitment
-
-
-def commitment(payee_hex):
-    n = len(payee_hex) // 2
-    return "6a" + f"{n:02x}" + payee_hex
 
 
 def coin(value, script=P2PKH):
     return {"value": value, "script": script}
 
 
-def txin(script_valid=True, sighash_types=(1,), sunset_valid=False, taproot=False):
+def txin(script_valid=True, sighash_types=(1,), sunset_valid=False, taproot=False,
+         script_sig="", witness=()):
     result = {"script_valid": script_valid, "sunset_valid": sunset_valid,
               "sighash_types": list(sighash_types)}
     if taproot:
         result["taproot"] = True
+    if script_sig:
+        result["script_sig"] = script_sig
+    if witness:
+        result["witness"] = list(witness)
     return result
 
 
@@ -52,12 +53,26 @@ def tx(spent, outputs, inputs=None):
     return {"spent": spent, "inputs": inputs or [txin() for _ in spent], "outputs": outputs}
 
 
-def partial(v_in, v_out, payee=PQ_POOL, script=P2PKH, **kw):
-    return tx([coin(v_in, script)], [out(v_out, script), out(0, commitment(payee))], **kw)
+def partial(v_in, v_out, deposit=None, finders=None, script=P2PKH, **kw):
+    f = v_in - v_out
+    if deposit is None:
+        deposit = f - f // 4
+    if finders is None:
+        finders = [out(f // 4, PQ_POOL)]
+    outputs = [out(v_out, script), out(deposit, RESERVE)] + finders
+    return tx([coin(v_in, script)], outputs, **kw)
 
 
-def full(v_in, payee=PQ_POOL, script=P2PKH):
-    return tx([coin(v_in, script)], [out(0, commitment(payee))])
+def full(v_in, deposit=None, finders=None, script=P2PKH, **kw):
+    if deposit is None:
+        deposit = v_in - v_in // 4
+    if finders is None:
+        finders = [out(v_in // 4, PQ_POOL)]
+    return tx([coin(v_in, script)], [out(deposit, RESERVE)] + finders, **kw)
+
+
+def reserve_tx(q=2_016_000_000, release=1_000_000):
+    return tx([coin(q, RESERVE)], [out(q - release, RESERVE)])
 
 
 def sunset_valid_spend(v_in, script=P2PKH):
@@ -66,7 +81,8 @@ def sunset_valid_spend(v_in, script=P2PKH):
 
 
 def sunset_valid_redemption_shaped_spend(v_in, script=P2PKH):
-    return tx([coin(v_in, script)], [out(v_in - BTC, script), out(0, commitment(PQ_POOL))],
+    return tx([coin(v_in, script)],
+              [out(v_in - BTC, script), out(75_000_000, RESERVE), out(25_000_000, PQ_POOL)],
               inputs=[txin(sunset_valid=True)])
 
 
@@ -91,12 +107,14 @@ cap_vectors = [
 tx_vectors = [
     ("partial redemption of 1 BTC from a 50 BTC coin",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC), ok_redemption()),
-    ("partial redemption with fee above the cap",
+    ("partial redemption with F above the cap",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC - 1), bad("redemption-fee-over-cap")),
-    ("partial redemption with zero fee",
+    ("partial redemption with zero F",
      HEIGHT, 0, partial(50 * BTC, 50 * BTC), bad("redemption-fee-zero")),
     ("remainder sent to a different script",
-     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH_OTHER), out(0, commitment(PQ_POOL))]),
+     HEIGHT, 0, tx([coin(50 * BTC)],
+                   [out(49 * BTC, P2PKH_OTHER), out(75_000_000, RESERVE),
+                    out(25_000_000, PQ_POOL)]),
      bad("redemption-remainder-script")),
     ("partial redemption leaving a zero-value remainder",
      HEIGHT, 0, partial(BTC // 2, 0), bad("redemption-remainder-zero")),
@@ -106,7 +124,8 @@ tx_vectors = [
      HEIGHT, 0, full(2 * BTC), bad("redemption-full-over-cap")),
     ("redemption with two inputs",
      HEIGHT, 0, tx([coin(50 * BTC), coin(BTC, PQ_OTHER)],
-                   [out(50 * BTC, P2PKH), out(0, commitment(PQ_POOL))]),
+                   [out(49 * BTC, P2PKH), out(75_000_000, RESERVE),
+                    out(25_000_000, PQ_POOL)]),
      bad("redemption-input-count")),
     ("legacy spending conditions not satisfied",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(script_valid=False)]),
@@ -131,32 +150,30 @@ tx_vectors = [
     ("signature uses SIGHASH_ALL|ANYONECANPAY",
      HEIGHT, 0, partial(50 * BTC, 49 * BTC, inputs=[txin(sighash_types=(0x81,))]),
      bad("redemption-sighash-type")),
-    ("payee is not a post-quantum output",
-     HEIGHT, 0, partial(50 * BTC, 49 * BTC, payee=P2PKH_OTHER), bad("redemption-payee-commitment")),
-    ("payee commitment uses OP_PUSHDATA1 for a 34-byte payee",
+    ("finder output is not post-quantum",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC,
+                        finders=[out(25_000_000, P2PKH_OTHER)]),
+     bad("redemption-finder-output")),
+    ("partial redemption has no reserve output at index 1",
      HEIGHT, 0, tx([coin(50 * BTC)],
-                   [out(49 * BTC, P2PKH), out(0, "6a4c22" + PQ_POOL)]),
-     bad("redemption-payee-commitment")),
-    ("payee commitment uses OP_PUSHDATA2 for a 34-byte payee",
-     HEIGHT, 0, tx([coin(50 * BTC)],
-                   [out(49 * BTC, P2PKH), out(0, "6a4d2200" + PQ_POOL)]),
-     bad("redemption-payee-commitment")),
-    ("payee commitment has a trailing byte",
-     HEIGHT, 0, tx([coin(50 * BTC)],
-                   [out(49 * BTC, P2PKH), out(0, commitment(PQ_POOL) + "00")]),
-     bad("redemption-payee-commitment")),
-    ("payee commitment carries value",
-     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC - 1000, P2PKH), out(1000, commitment(PQ_POOL))]),
-     bad("redemption-payee-commitment")),
+                   [out(49 * BTC, P2PKH), out(75_000_000, PQ_POOL),
+                    out(25_000_000, PQ_OTHER)]),
+     bad("redemption-reserve-missing")),
+    ("reserve deposit is one satoshi short",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, deposit=74_999_999),
+     bad("redemption-reserve-short")),
     ("outputs in the wrong order",
-     HEIGHT, 0, tx([coin(50 * BTC)], [out(0, commitment(PQ_POOL)), out(49 * BTC, P2PKH)]),
-     bad("redemption-remainder-script")),
-    ("extra output",
-     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH), out(0, commitment(PQ_POOL)), out(0, "6a00")]),
-     bad("redemption-output-count")),
+     HEIGHT, 0, tx([coin(50 * BTC)],
+                   [out(75_000_000, RESERVE), out(49 * BTC, P2PKH),
+                    out(25_000_000, PQ_POOL)]),
+     bad("redemption-full-over-cap")),
+    ("extra non-post-quantum finder output",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC,
+                        finders=[out(25_000_000, PQ_POOL), out(0, "6a00")]),
+     bad("redemption-finder-output")),
     ("ordinary spend of a legacy coin after the sunset",
      HEIGHT, 0, tx([coin(BTC // 2)], [out(BTC // 2 - 1000, PQ_OTHER)]),
-     bad("redemption-payee-commitment")),
+     bad("redemption-reserve-missing")),
     ("ordinary spend of a post-quantum coin is unaffected",
      HEIGHT, 0, tx([coin(BTC, PQ_OTHER)], [out(BTC - 1000, PQ_POOL)]),
      {"valid": True, "reason": "ok-not-redemption"}),
@@ -194,59 +211,123 @@ tx_vectors = [
      HEIGHT, 0, tx([coin(BTC), coin(BTC, P2PKH_OTHER)], [out(2 * BTC - 1000, PQ_OTHER)],
                    inputs=[txin(sunset_valid=True), txin()]),
      bad("redemption-input-count")),
+    # Public-split redemption output rules.
+    ("partial redemption with zero finder outputs",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, deposit=BTC, finders=[]),
+     ok_redemption()),
+    ("full redemption with zero finder outputs",
+     HEIGHT, 0, full(BTC // 2, deposit=BTC // 2, finders=[]),
+     ok_redemption()),
+    ("partial redemption with a 0.01 BTC ordinary fee",
+     HEIGHT, 0, partial(50 * BTC, 49 * BTC, deposit=75_000_000,
+                        finders=[out(24_000_000, PQ_POOL)]),
+     ok_redemption()),
+    ("partial redemption has only a remainder output",
+     HEIGHT, 0, tx([coin(50 * BTC)], [out(49 * BTC, P2PKH)]),
+     bad("redemption-output-count")),
+    ("full redemption has no outputs",
+     HEIGHT, 0, tx([coin(BTC // 2)], []),
+     bad("redemption-output-count")),
+    ("full redemption reserve output is missing",
+     HEIGHT, 0, tx([coin(BTC // 2)], [out(BTC // 2, PQ_POOL)]),
+     bad("redemption-reserve-missing")),
+    ("full redemption reserve deposit is one satoshi short",
+     HEIGHT, 0, full(BTC // 2, deposit=37_499_999,
+                     finders=[out(12_000_000, PQ_POOL)]),
+     bad("redemption-reserve-short")),
+    # Reserve outputs are unrestricted, but spending one invokes the reserve
+    # transaction rules before ordinary/redemption classification.
+    ("reserve transaction releases exactly floor(Q / K)",
+     HEIGHT, 0, reserve_tx(), {"valid": True, "reason": "ok-reserve"}),
+    ("reserve transaction releases one satoshi too much",
+     HEIGHT, 0, reserve_tx(release=1_000_001), bad("reserve-release-over")),
+    ("reserve transaction mixes a post-quantum input",
+     HEIGHT, 0, tx([coin(2_016_000_000, RESERVE), coin(BTC, PQ_OTHER)],
+                   [out(2_115_000_000, RESERVE)]),
+     bad("reserve-input")),
+    ("reserve transaction pays a normal output script",
+     HEIGHT, 0, tx([coin(2_016_000_000, RESERVE)],
+                   [out(2_015_000_000, PQ_POOL)]),
+     bad("reserve-output-script")),
+    ("reserve transaction has two outputs",
+     HEIGHT, 0, tx([coin(2_016_000_000, RESERVE)],
+                   [out(1_000_000_000, RESERVE), out(1_015_000_000, RESERVE)]),
+     bad("reserve-output-count")),
+    ("reserve input has a nonempty scriptSig",
+     HEIGHT, 0, tx([coin(2_016_000_000, RESERVE)],
+                   [out(2_015_000_000, RESERVE)],
+                   inputs=[txin(script_sig="00")]),
+     bad("reserve-input")),
+    ("reserve input has a nonempty witness",
+     HEIGHT, 0, tx([coin(2_016_000_000, RESERVE)],
+                   [out(2_015_000_000, RESERVE)],
+                   inputs=[txin(witness=("00",))]),
+     bad("reserve-input")),
+    ("ordinary transaction donates to the reserve",
+     HEIGHT, 0, tx([coin(BTC, PQ_OTHER)], [out(BTC - 1000, RESERVE)]),
+     {"valid": True, "reason": "ok-not-redemption"}),
 ]
 
 redemption = partial(50 * BTC, 49 * BTC)
 ordinary_fee = 2000
 ordinary = tx([coin(BTC, PQ_OTHER)], [out(BTC - ordinary_fee, PQ_POOL)])
-reward = SUBSIDY + BTC + ordinary_fee
+reserve_release = reserve_tx()
+reward = SUBSIDY + ordinary_fee
 
 block_vectors = [
-    ("block with one redemption, whole coinbase to the payee",
+    ("block with one redemption and an ordinary transaction",
      0, [out(reward, PQ_POOL)], [redemption, ordinary],
      {"valid": True, "reason": "ok", "redeemed_after": BTC}),
-    ("zero-value witness commitment alongside the payee output",
-     0, [out(SUBSIDY + BTC, PQ_POOL), out(0, WITNESS_COMMITMENT)], [redemption],
+    ("zero-value witness commitment alongside an arbitrary coinbase output",
+     0, [out(SUBSIDY, PQ_POOL), out(0, WITNESS_COMMITMENT)], [redemption],
      {"valid": True, "reason": "ok", "redeemed_after": BTC}),
-    ("coinbase splits the reward with another script",
-     0, [out(reward - BTC, PQ_POOL), out(BTC, PQ_OTHER)], [redemption, ordinary],
-     {"valid": False, "reason": "coinbase-payee-mismatch", "redeemed_after": 0}),
-    ("coinbase pays a script other than the payee",
+    ("coinbase splits the reward between arbitrary scripts",
+     0, [out(reward - 1000, PQ_POOL), out(1000, PQ_OTHER)], [redemption, ordinary],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+    ("coinbase pays an arbitrary script",
      0, [out(reward, PQ_OTHER)], [redemption, ordinary],
-     {"valid": False, "reason": "coinbase-payee-mismatch", "redeemed_after": 0}),
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
     ("two redemptions in one block",
-     0, [out(SUBSIDY + 2 * BTC, PQ_POOL)], [redemption, partial(20 * BTC, 19 * BTC)],
+     0, [out(SUBSIDY, PQ_POOL)], [redemption, partial(20 * BTC, 19 * BTC)],
      {"valid": False, "reason": "block-multiple-redemptions", "redeemed_after": 0}),
     ("coinbase claims more than subsidy plus fees",
      0, [out(reward + 1, PQ_POOL)], [redemption, ordinary],
      {"valid": False, "reason": "coinbase-overclaim", "redeemed_after": 0}),
     ("redemption that crosses a threshold uses the parent's cap",
-     1_000_000 * BTC - 3 * BTC // 10, [out(SUBSIDY + BTC, PQ_POOL)], [redemption],
+     1_000_000 * BTC - 3 * BTC // 10, [out(SUBSIDY, PQ_POOL)], [redemption],
      {"valid": True, "reason": "ok", "redeemed_after": 1_000_000 * BTC + 7 * BTC // 10}),
     ("block without a redemption: coinbase unrestricted",
      0, [out(SUBSIDY + ordinary_fee, PQ_OTHER), out(0, P2PKH)], [ordinary],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
+    ("block with one redemption and one reserve transaction pays an arbitrary coinbase script",
+     0, [out(SUBSIDY + 1_000_000, PQ_OTHER)], [redemption, reserve_release],
+     {"valid": True, "reason": "ok", "redeemed_after": BTC}),
+    ("two reserve transactions in one block",
+     0, [out(SUBSIDY, PQ_OTHER)],
+     [reserve_release, reserve_tx(q=1_008_000_000, release=500_000)],
+     {"valid": False, "reason": "block-multiple-reserve", "redeemed_after": 0}),
 ]
 
 sunset_spend = sunset_valid_spend(50 * BTC)
 sunset_redemption_shaped_spend = sunset_valid_redemption_shaped_spend(50 * BTC)
 block_vectors += [
     ("grace period: block with a P2PK redemption",
-     0, [out((50 * BTC >> (IN_GRACE // 210_000)) + BTC, PQ_POOL)],
+     0, [out(50 * BTC >> (IN_GRACE // 210_000), PQ_POOL)],
      [partial(50 * BTC, 49 * BTC, script=P2PK)],
      {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE),
     ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
      0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
     ("redemption-shaped sunset-valid spend does not restrict coinbase or change R (hypothetical, as above)",
-     0, [out(SUBSIDY + BTC, PQ_OTHER)], [sunset_redemption_shaped_spend],
+     0, [out(SUBSIDY, PQ_OTHER)], [sunset_redemption_shaped_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
 ]
 block_vectors = [v if len(v) == 6 else v + (HEIGHT,) for v in block_vectors]
 
 data = {
-    "description": "Test vectors for the PWLR reference model. Amounts are in satoshis; scripts are hex. "
-                   "Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push).",
+    "description": "Test vectors for the PWLR public-split reference model. Amounts are in satoshis; "
+                   "scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a "
+                   "32-byte push), and the reserve script is the placeholder 60025057.",
     "h_sunset": H_SUNSET,
     "h_redeem": H_REDEEM,
     "cap": [{"description": d, "redeemed_before": r, "expected_cap": c} for d, r, c in cap_vectors],
