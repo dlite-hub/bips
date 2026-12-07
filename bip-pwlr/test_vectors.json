@@ -1327,13 +1327,13 @@
       }
     },
     {
-      "description": "sunset-valid spend with redemption-shaped outputs is not a redemption (hypothetical: BIP 361 Phase A would forbid this remainder; tests classification order only)",
+      "description": "sunset-valid spend with full-redemption-shaped outputs is not a redemption",
       "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
-            "value": 5000000000,
+            "value": 50000000,
             "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
@@ -1348,15 +1348,11 @@
         ],
         "outputs": [
           {
-            "value": 4900000000,
-            "script": "76a914111111111111111111111111111111111111111188ac"
-          },
-          {
-            "value": 75000000,
+            "value": 37500000,
             "script": "60025057"
           },
           {
-            "value": 25000000,
+            "value": 12500000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ]
@@ -2723,7 +2719,7 @@
       }
     },
     {
-      "description": "redemption-shaped sunset-valid spend does not restrict coinbase or change R (hypothetical, as above)",
+      "description": "full-redemption-shaped sunset-valid spend does not restrict coinbase or change R",
       "redeemed_before": 0,
       "block": {
         "height": 1262810,
@@ -2737,7 +2733,7 @@
           {
             "spent": [
               {
-                "value": 5000000000,
+                "value": 50000000,
                 "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
@@ -2752,15 +2748,11 @@
             ],
             "outputs": [
               {
-                "value": 4900000000,
-                "script": "76a914111111111111111111111111111111111111111188ac"
-              },
-              {
-                "value": 75000000,
+                "value": 37500000,
                 "script": "60025057"
               },
               {
-                "value": 25000000,
+                "value": 12500000,
                 "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]

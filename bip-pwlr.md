@@ -8,7 +8,7 @@
   Assigned: ?
   License: BSD-2-Clause
   Discussion: 2026-12-06: https://groups.google.com/g/bitcoindev/c/a3IbLUTnxHU
-  Version: 0.14.0
+  Version: 0.14.1
   Requires: 361
 ```
 
@@ -17,7 +17,8 @@
 This document proposes Proof-of-Work Restricted Legacy Redemption (PWLR), a consensus change that adds another way to
 spend legacy UTXOs after the signature sunset of [BIP 361][bip361]. PWLR keeps the sunset's rescue path unchanged and
 adds a *redemption* path. A transaction satisfying a UTXO's original legacy spending conditions may redeem a capped
-amount: at most one quarter goes to the finder, and the rest enters an on-chain reserve released slowly to all miners.
+amount: at most one quarter goes to the finder, and at least three quarters enters an on-chain reserve available for
+slow release to miners.
 
 Redemption opens in two stages. P2PK outputs, for which BIP 361 notes no rescue protocol is believed possible, become
 redeemable when Phase B begins. Every other legacy output becomes redeemable after a further grace period, during which
@@ -52,8 +53,8 @@ a set deadline. There are three broad options:
    security of the network.
 
 PWLR specifies the third option, applied on top of the first: the sunset's own spending paths remain, and coins left
-under its restrictions may instead be redeemed. A finder may receive at most a quarter of each redeemed amount. The
-rest goes to an on-chain reserve that releases it gradually as fees available to every miner. PWLR aims to:
+under its restrictions may instead be redeemed. A finder may receive at most a quarter of each redeemed amount. At
+least three quarters goes to an on-chain reserve for gradual release as fees available to every miner. PWLR aims to:
 
 * **Align economic incentives:** reward quantum key recovery while directing most of its value to proof-of-work.
 * **Fund long-term security:** provide extra mining revenue without changing the supply limit or the issuance schedule.
@@ -118,8 +119,9 @@ The key words "MUST", "MUST NOT", "SHOULD" and "MAY" are to be interpreted as de
 * **Reserve script (`RESERVE`):** one fixed `scriptPubKey`, assigned at deployment. It MUST be anyone-can-spend under
   the rules in force before activation, so restricting it is a soft fork. For example, it may be a witness program of
   an otherwise unused version. The reference model uses `OP_16 <2 bytes 0x5057>`, hex `60025057`.
-* **Reserve output:** an output whose `scriptPubKey` is exactly `RESERVE`. Reserve outputs are not restricted UTXOs.
-  Anyone may create them, including as donations.
+* **Reserve output:** an output created at or after `H_sunset` whose `scriptPubKey` is exactly `RESERVE`. Reserve
+  outputs are not restricted UTXOs. Donations to `RESERVE` SHOULD be made only at or after `H_sunset`. An output to
+  `RESERVE` created earlier is not protected and may be taken in full under the earlier rules.
 * **Finder output:** any output of a redemption transaction other than the remainder and the reserve deposit.
 
 ### Redemption transactions
@@ -151,24 +153,29 @@ transactions count toward `R_h` and toward the one-redemption-per-block rule.
    `F - D - (sum of finder outputs)`. Ordinary transaction rules already require it to be non-negative. The fee is
    collected by the including miner like any other transaction fee.
 
-The remainder of a redemption transaction, and every reserve output, are exempt from any rule of the sunset proposal
-forbidding outputs that are not post-quantum outputs, such as BIP 361 Phase A. Finder outputs are not exempt.
+At or after `H_sunset`, the remainder of a redemption transaction and every reserve output are exempt from any rule of
+the sunset proposal forbidding outputs that are not post-quantum outputs, such as BIP 361 Phase A. The exemption for
+reserve outputs applies only to outputs created at or after `H_sunset`. Finder outputs are not exempt.
 
 A remainder output created by a partial redemption has the same `scriptPubKey` as the spent UTXO, so it is itself a
 restricted UTXO, and it is redeemable under the same conditions.
 
 ### Reserve transactions
 
-At or after `H_sunset`, any transaction spending a reserve output is valid only if it is a **reserve transaction**
-satisfying all of the following:
+The reserve rules are enforced from `H_sunset` and apply only to reserve outputs created at or after `H_sunset`. Any
+transaction spending such an output is valid only if it is a **reserve transaction** satisfying all of the following:
 
 1. Every input spends a reserve output, and every input's `scriptSig` and witness are empty.
 2. It has exactly one output, which is a reserve output.
 3. If `Q` is the sum of its input values, its output value is at least `Q - floor(Q / K)`.
 
 The difference between `Q` and the output value is the transaction fee. It is collected by the block's miner through
-the coinbase under the existing coinbase value rule. Anyone may create reserve outputs, for example as donations, and
-they are released by the same rule.
+the coinbase under the existing coinbase value rule. The release is voluntary. A miner may include no reserve
+transaction or release less than `floor(Q / K)`. This only forgoes its own revenue; the next miner can release it.
+
+A miner may aggregate reserve outputs but need not. A reserve output of value `Q` whose release `floor(Q / K)` is zero
+(`Q < 2,016` satoshis), or is not worth its input weight, may stay unspent until combined with others. This can strand
+at most dust.
 
 ### Block rules
 
@@ -194,10 +201,12 @@ other UTXO: in practice, the first to be confirmed wins.
 
 ### Relay and block template policy (non-consensus)
 
-1. Redemption transactions are standard and relayed. Mempools rank them by their ordinary transaction fee.
-2. A block template includes at most one redemption transaction and at most one reserve transaction.
-3. Each miner builds its own reserve transaction, spending every available reserve output to maximize its release.
-   Reserve transactions need not be relayed.
+1. Redemption transactions are standard and relayed. Nodes that implement PWLR treat `RESERVE` outputs, reserve
+   transactions and redemption remainders as standard regardless of the dust threshold.
+2. Conflicting redemptions, whether spending the same coin or competing for the one slot per block, follow the node's
+   ordinary replacement policy. Miners select among redemptions by feerate, like any other transaction.
+3. A block template includes at most one redemption transaction and at most one reserve transaction.
+4. A miner may build its own reserve transaction and may aggregate reserve outputs, but need not do either.
 
 ### Activation
 
@@ -225,7 +234,8 @@ schedule unchanged and redistributes existing bitcoin through the mechanism that
 Quantum key derivation is not SHA-256 proof of work, and the economic similarity between the two does not make them
 morally equivalent. PWLR does not reward breaking cryptography for its own sake. It ensures that the economic
 opportunity created by obsolete cryptography gives most of the recovered value to proof-of-work security. The finder
-may keep a capped share for discovering and satisfying the coin's spending conditions. The rest is released to miners.
+may keep a capped share for discovering and satisfying the coin's spending conditions. At least three quarters enters
+the reserve. Finder outputs and the ordinary fee share at most the remaining quarter.
 
 ### Why this is not confiscation
 
@@ -234,8 +244,8 @@ stages.
 
 **P2PK outputs.** No rescue protocol is known for P2PK outputs, so under Phase B alone their owners lose them for good.
 For these coins PWLR takes **nothing more from the owner than a freeze does**. It only changes where the coins go
-afterwards: at most a quarter to the finder and the rest to miners, rather than being locked away for good or, if the
-freeze is ever reversed, taken by whoever first builds a capable quantum computer.
+afterwards: at least three quarters to the reserve, and at most a quarter divided between the finder and the ordinary
+fee. This replaces permanent lockup or, if the freeze is reversed, capture by the first capable quantum computer.
 
 **Every other legacy output.** Here PWLR does take something a freeze would not: an owner who could satisfy a rescue
 protocol but has not done so by `H_redeem` may find that a quantum operator has redeemed the coin first. This is a
@@ -247,8 +257,8 @@ deliberate trade-off, justified by what it does for the protocol as a whole:
   most likely lost their keys or died.
 * **A permanent freeze leaves a permanent temptation.** Frozen coins are dead supply and a standing target. There would
   be lasting pressure to unfreeze them later, by a hard fork, on someone's terms.
-* **PWLR settles them by rule.** The cap makes redemption slow, the finder may keep at most a quarter, and the rest is
-  released gradually to all miners. No committee or vote decides who receives it.
+* **PWLR settles them by rule.** The cap makes redemption slow, the finder may keep at most a quarter, and at least
+  three quarters enters the reserve for gradual release to miners. No committee or vote decides who receives it.
 * **The rescue protocol is never taken away.** After `H_redeem` the owner can still use it at any time until the coin
   is redeemed, and the cap makes redemption slow (see [Throughput](#throughput)).
 
@@ -257,7 +267,7 @@ that depend on them. PWLR addresses only the second. It is proposed as a complem
 its own merits, not as a reason to adopt one.
 
 A freeze and PWLR do differ in one further respect: a freeze removes the affected coins from the spendable supply for
-good, while PWLR gradually returns them to circulation through finder outputs and mining fees. Neither creates new
+good, while PWLR makes them available to return gradually through finder outputs and mining fees. Neither creates new
 bitcoin.
 
 ### Why rescue and redemption have no priority rule
@@ -306,8 +316,8 @@ throttled design, so it must answer both points.
   to the finder's quarter, and whatever they bid goes to miners. This is the intended outcome, not a failure of the
   mechanism (see [Competing redemptions](#competing-redemptions)).
 * **Miners subsidizing their revenue.** In PWLR this is the purpose, not a side effect. As the block subsidy falls,
-  most of the value of coins that would otherwise stay frozen forever is released to all miners at a pace fixed by the
-  cap and the reserve rule.
+  most of the value of coins that would otherwise stay frozen forever is made available to miners at a rate bounded by
+  the cap and the reserve rule.
 
 ### Long-term security funding
 
@@ -405,23 +415,23 @@ private agreement between the finder and a pool. Pools that pay miners directly 
 participate without changing their payout structure.
 
 The reserve also makes rebates unattractive. A pool that rebates part of the reserve-funded revenue to a finder
-subsidizes rival pools, which receive the same release in their own blocks. Finders instead compete publicly by paying
-ordinary fees from their quarter.
+subsidizes rival pools, which may claim the same release in their own blocks. Finders instead compete publicly by
+paying ordinary fees from their quarter.
 
 ### Why the reserve is released slowly
 
 If the including miner received three quarters of `F` at once, a published full-cap redemption would be worth up to
-0.75 BTC to a rival attempting to replace its block. The reserve removes that [fee-sniping][fee-sniping] prize. The
-including miner receives only the redemption's ordinary fee, at most a quarter of `F`; the rest enters a reserve whose
-release is available to every miner, evenly over time like the subsidy.
+0.75 BTC to a rival attempting to replace its block. The reserve reduces that [fee-sniping][fee-sniping] prize. The
+including miner receives the redemption's ordinary fee, at most a quarter of `F`. At least three quarters enters a
+reserve whose release is available to every miner over time like the subsidy.
 
 The reserve must use real transaction outputs because the coinbase cannot claim more than the subsidy plus transaction
-fees without a hard fork. Making `RESERVE` anyone-can-spend before activation and restricting it at `H_sunset` turns
-the release into ordinary fees and keeps the deployment a soft fork.
+fees without a hard fork. Making `RESERVE` anyone-can-spend before activation and restricting reserve outputs created
+from `H_sunset` turns the release into ordinary fees and keeps the deployment a soft fork.
 
-At full use, deposits of about 0.75 BTC per block produce a steady-state reserve of about
-`0.75 * 2,016 = 1,512 BTC`, releasing about 0.75 BTC per block. Half of a deposit is released within about 1,397
-blocks, or about 10 days.
+If deposits are about 0.75 BTC per block and miners take the full available release, the steady-state reserve is about
+`0.75 * 2,016 = 1,512 BTC`, releasing about 0.75 BTC per block. At that rate, half of a deposit is released within
+about 1,397 blocks, or about 10 days.
 
 ### Why the finder's share is a quarter
 
@@ -442,9 +452,10 @@ first; the protocol could not reliably do so. Several parties may derive the sam
 equally valid redemptions of the same coin. They compete through ordinary transaction fees and fee replacement.
 Whichever redemption is confirmed first wins. As in mining, spending on computation does not guarantee a return.
 
-A published redemption's reserve deposit is not a prize for a block-replacing miner. A rival that re-includes the
-transaction gains at most its ordinary fee. A rival with a different redemption of the same coin can offer a higher
-fee, but every such bid comes from the finder's quarter and goes to the miner that confirms it.
+A rival that re-includes a published redemption gains its ordinary fee. If `Q` is the prior reserve balance and `D` is
+the new deposit, a reserve transaction can add `floor((Q + D) / K) - floor(Q / K)`. This is at most about
+`D / 2,016 + 1` satoshi, or about 0.00037 BTC when `D` is 0.75 BTC. A rival with a different redemption of the same
+coin can offer a higher fee, but every such bid comes from the finder's quarter and goes to the miner that confirms it.
 
 ### Why the remainder returns to the original script
 
@@ -518,8 +529,8 @@ spend.
 
 Compared with today's consensus rules, a sunset that includes PWLR only adds restrictions: after `H_sunset`, restricted
 UTXOs can be spent only through sunset-valid spends or redemption transactions, redemption outputs must follow the
-public split, and the previously anyone-can-spend `RESERVE` script can be spent only by reserve transactions. The
-combined rules are therefore a soft fork relative to today's rules.
+public split, and reserve outputs created from `H_sunset` can be spent only by reserve transactions. The combined rules
+are therefore a soft fork relative to today's rules.
 
 PWLR cannot be added by soft fork after the sunset proposal's rules have activated. Relative to those rules it is less
 restrictive: its output exemption permits remainder and reserve-deposit outputs forbidden by Phase A, and its
@@ -532,9 +543,15 @@ UTXOs remain subject to the sunset proposal's own rules and may also use redempt
 ## Security Considerations
 
 * **Fee sniping and reorganizations.** A redemption's ordinary fee is at most `floor(F / 4)`. A rival that copies a
-  published redemption into a replacement block gains at most that fee; it cannot capture the reserve deposit. The
-  reserve release is spread across `K` blocks and is available to every miner like the subsidy. Incentives across
-  several consecutive blocks still need analysis (see [Competing redemptions](#competing-redemptions)).
+  published redemption gains that fee and may gain `floor((Q + D) / K) - floor(Q / K)` from a reserve transaction,
+  where `Q` is the prior reserve balance and `D` is the deposit. The extra release is at most about `D / 2,016 + 1`
+  satoshi, or about 0.00037 BTC for a 0.75 BTC deposit. Incentives across several consecutive blocks still need
+  analysis (see [Competing redemptions](#competing-redemptions)).
+* **Cap-threshold reorganization premium.** When `R` crosses a multiple of `R_HALF`, the cap halves. A redemption that
+  fits under the higher cap before the threshold may become invalid after it. A miner that reorgs to place its own
+  finder's redemption just before the threshold can gain up to the difference of finder shares. At the first threshold
+  this is about 0.124 BTC: a quarter of 1 BTC minus a quarter of 0.5 BTC, less fees. The premium is small, bounded,
+  occurs once per threshold, and is comparable to ordinary fee sniping. No rule change is needed.
 * **Mining centralization.** See [Mining centralization](#mining-centralization) below.
 * **Front-running rescue.** After `H_redeem`, a miner may prefer a redemption over a conflicting rescue-protocol
   transaction if the redemption pays the higher ordinary fee. PWLR adds no priority rule; the first confirmed spend
@@ -570,7 +587,7 @@ access to the redemption or to later reserve releases.
 
 Competition to derive the same key can still be time-sensitive, and concentrated quantum capability could concentrate
 finder income. Neither condition changes the fixed public split. A pool that rebates reserve-funded revenue to a finder
-also subsidizes rival miners, which receive the same release when they find blocks.
+also subsidizes rival miners, which may claim the same release when they find blocks.
 
 ## Related Work
 
@@ -589,8 +606,8 @@ For P2PK outputs, PWLR is an alternative to Hourglass. It takes Hourglass V2's l
 its starting point: it is PWLR's initial cap. PWLR differs in three ways:
 
 * it applies to P2PK outputs from `H_sunset` and to every other legacy output from `H_redeem`, not only to P2PK;
-* Hourglass lets the spender keep everything, while PWLR caps the finder at a quarter and releases the rest to all
-  miners through the reserve; and
+* Hourglass lets the spender keep everything, while PWLR caps the finder at a quarter and deposits at least three
+  quarters in the reserve for miners; and
 * the cap halves as value is redeemed.
 
 ## Open Questions
@@ -630,6 +647,11 @@ model uses the placeholder `RESERVE` script specified above and checks reserve a
 
 ## Changelog
 
+* __0.14.1__ (2026-12-07):
+    * Correct the reserve share and protect reserve outputs only from `H_sunset`.
+    * Bound copied-redemption and cap-threshold reorganization premiums.
+    * Clarify voluntary reserve aggregation, release and dust-sized stranding.
+    * Define dust standardness, replacement and feerate policy.
 * __0.14.0__ (2026-12-07):
     * Replace the single-recipient coinbase mechanism with a public split: at most a quarter to the finder and the rest
       to an on-chain reserve.
