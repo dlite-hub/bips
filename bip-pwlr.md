@@ -8,19 +8,24 @@
   Assigned: ?
   License: BSD-2-Clause
   Discussion: 2026-12-06: https://groups.google.com/g/bitcoindev/c/a3IbLUTnxHU
-  Version: 0.11.2
+  Version: 0.12.0
   Requires: 361
 ```
 
 ## Abstract
 
-This document proposes Proof-of-Work Restricted Legacy Redemption (PWLR), a consensus change that replaces the freeze
-phase of a legacy signature sunset such as [BIP 361][bip361] (its Phase B). After the sunset, all legacy
-UTXOs, meaning every output not held in a post-quantum output type, can no longer be spent normally. Instead, they can be *redeemed*: a transaction that
-satisfies the original legacy spending conditions may move value out of such a UTXO only as a transaction fee, which is
-collected by the miner of the block through the coinbase transaction. Redemption is limited to one legacy UTXO per block
-and to a consensus-enforced maximum value per block. Any unredeemed balance stays locked under the original script and
-the same restrictions.
+This document proposes Proof-of-Work Restricted Legacy Redemption (PWLR), a consensus change that adds a second way to
+spend legacy UTXOs after the signature sunset of [BIP 361][bip361]. BIP 361's Phase B restricts spending with legacy
+ECDSA/Schnorr signatures to a quantum-safe *rescue protocol*, which only the authentic owner can satisfy. PWLR keeps that
+rescue path unchanged and adds a *redemption* path: a transaction that satisfies a UTXO's original legacy spending
+conditions may move value out of it only as a transaction fee, which is collected by the miner of the block through the
+coinbase transaction.
+
+Redemption opens in two stages. P2PK outputs, for which BIP 361 notes no rescue protocol is possible, become redeemable
+when Phase B begins. Every other legacy output becomes redeemable after a further grace period, during which only its
+owner can move it through the rescue protocol. Redemption is limited to one legacy UTXO per block and to a
+consensus-enforced maximum value per block. Any unredeemed balance stays locked under the original script and the same
+restrictions.
 
 The intent is to tie the value that sufficiently capable quantum computers can recover from exposed elliptic-curve public
 keys to Bitcoin's proof-of-work mining reward, so that this value funds the security of the network instead of being
@@ -40,15 +45,17 @@ consensus rules, however, that spending provides nothing to the network.
 The move to post-quantum cryptography leaves Bitcoin with a hard choice about legacy UTXOs that are not migrated before
 a set deadline. There are three broad options:
 
-1. **Freeze.** Permanently disable the vulnerable spending conditions. This may leave a large amount of bitcoin
-   unspendable for good.
+1. **Freeze.** Permanently disable the vulnerable spending conditions, except for owners who can satisfy a rescue
+   protocol. This is the effect of [BIP 361][bip361] Phase B. Coins whose owners cannot or do not rescue them, including
+   every P2PK output, stay unspendable for good.
 2. **Allow.** Keep accepting legacy signatures, including those made with quantum-derived private keys. This could
    transfer an extraordinary amount of wealth to whoever first holds a capable quantum computer, which could undermine
    confidence in Bitcoin itself.
 3. **Redirect.** Restrict redemption so that the value of vulnerable legacy UTXOs is directed toward the continued
    security of the network.
 
-PWLR specifies the third option. It aims to:
+PWLR specifies the third option, applied on top of the first: owners keep the rescue protocol, and coins left unrescued
+are redirected rather than frozen. It aims to:
 
 * **Align economic incentives:** couple the value of quantum key recovery to Bitcoin's proof-of-work mining.
 * **Fund long-term security:** provide extra mining revenue without changing the supply limit or the issuance schedule.
@@ -62,12 +69,21 @@ The key words "MUST", "MUST NOT", "SHOULD" and "MAY" are to be interpreted as de
 
 ### Definitions
 
-* **Sunset height (`H_sunset`):** the block height at which the legacy signature sunset would otherwise make spending
-  with legacy elliptic-curve signatures invalid (the start of Phase B of [BIP 361][bip361], or the equivalent in
-  whichever sunset proposal PWLR is deployed with). PWLR's rules take effect at this height.
-* **Restricted UTXO:** any UTXO in the UTXO set at `H_sunset` whose `scriptPubKey` is not a post-quantum output, or a
-  remainder output created by a partial redemption (see below). No distinction is made between output types or
-  between outputs whose public keys have or have not been revealed.
+* **Sunset height (`H_sunset`):** the block height at which the legacy signature sunset restricts spending with
+  legacy elliptic-curve signatures: the start of Phase B of [BIP 361][bip361], or the equivalent in whichever sunset
+  proposal PWLR is deployed with.
+* **Redemption height (`H_redeem`):** `H_sunset + GRACE`, with proposed `GRACE = 262,800` blocks (about five years).
+  The value is open to discussion.
+* **Restricted UTXO:** any UTXO whose `scriptPubKey` is not a post-quantum output, when spent at a height at or after
+  `H_sunset`. This includes remainder outputs created by partial redemptions (see below), and any legacy output created
+  after `H_sunset`. No distinction is made between outputs whose public keys have or have not been revealed.
+* **Rescue spend:** a spend of a restricted UTXO that is valid under the sunset proposal's rules after `H_sunset`, such
+  as BIP 361's rescue protocols. PWLR does not define or change these rules.
+* **P2PK output:** an output whose `scriptPubKey` is exactly a push of a 33-byte or 65-byte public key followed by
+  `OP_CHECKSIG` (`0x21 <33 bytes> 0xac` or `0x41 <65 bytes> 0xac`).
+* **Redeemable UTXO:** a restricted UTXO that may be spent by a redemption transaction in a block at height `h`:
+  * if `H_sunset <= h < H_redeem`, only a restricted UTXO that is a P2PK output;
+  * if `h >= H_redeem`, any restricted UTXO.
 * **Redeemed total (`R_h`):** the sum, in satoshis, of the redemption fees of all redemption transactions in blocks
   `H_sunset` through `h`. `R_(H_sunset - 1)` is zero. On a reorganization it is restored along with the chain state.
 * **Redemption cap (`CAP_h`):** the maximum value, in satoshis, that may be redeemed in block `h`:
@@ -87,7 +103,7 @@ The key words "MUST", "MUST NOT", "SHOULD" and "MAY" are to be interpreted as de
 
   With `CAP_MAX = 100,000,000`, the cap is 1 satoshi after 26 halvings and 0 after 27. When `CAP_h` is 0, no
   redemption transaction can satisfy `0 < F <= CAP_h`, so no redemption is valid in that block or any later one.
-  Restricted UTXOs then remain unspendable except through any ownership-recovery mechanism. In practice this point
+  Restricted UTXOs then remain unspendable except by rescue spends. In practice this point
   cannot be reached with the proposed values: it would require 27,000,000 BTC to be redeemed, more than the total
   supply. Since `R` cannot exceed 21,000,000 BTC, there are at most 21 halvings and the cap never falls below 47
   satoshis. PWLR sets no minimum floor; adding one would be a separate policy choice.
@@ -99,12 +115,14 @@ The key words "MUST", "MUST NOT", "SHOULD" and "MAY" are to be interpreted as de
 
 ### Redemption transactions
 
-At or after `H_sunset`, a transaction that spends a restricted UTXO is valid only if it is a **redemption transaction**,
-meaning it satisfies all of the following:
+At or after `H_sunset`, a transaction that spends a restricted UTXO is valid only if each of its restricted inputs is a
+rescue spend, or the transaction is a **redemption transaction**. A redemption transaction satisfies all of the
+following:
 
-1. It has exactly one input, and that input spends a restricted UTXO with value `V_in`.
-2. The input satisfies the restricted UTXO's original legacy spending conditions under the script validation rules that
-   applied before `H_sunset`. The sunset's invalidation of legacy signatures does not apply to this input.
+1. It has exactly one input, and that input spends a redeemable UTXO with value `V_in`.
+2. The input satisfies the UTXO's original legacy spending conditions under the script validation rules that applied
+   before `H_sunset`. The sunset's restriction of legacy signatures (its rescue requirement) does not apply to this
+   input.
 3. Every signature checked for the input commits to all outputs of the transaction: `SIGHASH_ALL`, or
    `SIGHASH_DEFAULT` for Taproot key-path spends. Signatures with any other sighash type make the transaction invalid.
 4. Its outputs are one of the following:
@@ -116,7 +134,8 @@ meaning it satisfies all of the following:
 5. The redemption fee `F = V_in - V_out` satisfies `0 < F <= CAP_h`, where `h` is the height of the block containing
    the transaction.
 
-A remainder output created by a partial redemption is itself a restricted UTXO.
+A remainder output created by a partial redemption has the same `scriptPubKey` as the spent UTXO, so it is itself a
+restricted UTXO, and it is redeemable under the same conditions.
 
 ### Block rules
 
@@ -131,16 +150,17 @@ At or after `H_sunset`:
    are counted as ordinary fees.
 4. The existing coinbase maturity rule (100 blocks) is unchanged and applies to the redeemed value.
 
-### Ownership recovery
+### Relationship to the rescue protocol
 
-PWLR defines no ownership-recovery mechanism of its own. Any recovery mechanism defined by the sunset proposal that
-PWLR is deployed with (such as the one discussed in [BIP 361][bip361]) continues to apply to restricted UTXOs
-unchanged.
+PWLR does not change the sunset proposal's rescue rules. Every restricted UTXO can be moved by a rescue spend at any
+time after `H_sunset`, before and after `H_redeem`, whether or not part of it has been redeemed.
 
-PWLR adds no priority rule of its own between recovery and redemption. If a recovery spend and a redemption are both
-valid under the combined consensus rules and conflict over the same UTXO, the conflict is resolved by Bitcoin's
-ordinary rules for conflicting spends, as for any other UTXO. Any priority rule that the sunset proposal itself defines
-is unaffected.
+* **Before `H_redeem`,** a restricted UTXO that is not a P2PK output can be spent only by a rescue spend.
+* **From `H_redeem`,** it can be spent by either a rescue spend or a redemption.
+
+PWLR adds no priority rule between rescue and redemption. If a rescue spend and a redemption conflict over the same
+UTXO, the conflict is resolved by Bitcoin's ordinary rules for conflicting spends, as for any other UTXO: in practice,
+the first to be confirmed wins.
 
 ### Relay and block template policy (non-consensus)
 
@@ -156,22 +176,21 @@ is unaffected.
 
 ### Activation
 
-PWLR is intended to replace Phase B of [BIP 361][bip361], or the equivalent freeze in another sunset proposal, and to be
-activated in the same deployment as the rest of that proposal. It therefore specifies no activation mechanism of its
-own: the sunset proposal's mechanism and timetable apply, and PWLR's rules take effect at `H_sunset` in place of the
-freeze.
+PWLR adds a spending path to Phase B of [BIP 361][bip361], or to the equivalent phase of another sunset proposal. It is
+intended to be activated in the same deployment as that proposal. It therefore specifies no activation mechanism of its
+own: the sunset proposal's mechanism and timetable apply, and PWLR's rules take effect at `H_sunset`.
 
-PWLR could instead be deployed as its own soft fork, activated separately but taking effect at `H_sunset`. In that case
-the other parts of the sunset proposal (such as the ban on sending to legacy outputs, and any ownership-recovery
-mechanism) can still apply, but the freeze itself must not also be activated.
+PWLR could instead be deployed as its own soft fork, activated separately but taking effect at `H_sunset`.
 
 In either case:
 
-* PWLR is incompatible with a freeze of legacy spending. If both were enforced, every redemption would be invalid and
-  the result would be a freeze.
-* PWLR must be activated before `H_sunset`. Once a freeze has taken effect, adding PWLR would loosen the rules and so
-  require a hard fork.
-* The interval between activation and `H_sunset` must give holders several years of notice to migrate.
+* PWLR must be activated before `H_sunset`. Once Phase B is in force without PWLR, adding redemption would loosen the
+  rules and so require a hard fork.
+* PWLR is an alternative to a separate rule for spending P2PK outputs, such as Hourglass. If both were in force, a
+  P2PK output could be spent under whichever rule is less restrictive, and PWLR's payee restriction would have no effect
+  on P2PK outputs.
+* The interval between activation and `H_sunset` must give holders several years of notice to migrate. `GRACE` then
+  gives holders of outputs other than P2PK a further period in which only they can move their coins.
 
 ## Rationale
 
@@ -189,35 +208,56 @@ derivation and conventional mining.
 
 ### Why this is not confiscation
 
-A common objection is that redirecting unmigrated coins to miners confiscates them.
+A common objection is that redirecting unmigrated coins to miners confiscates them. PWLR's answer differs for the two
+stages.
 
-PWLR takes **nothing more from the owner than a freeze does**. Either way, an owner who misses the deadline loses the
-coins. PWLR only changes where they go afterwards: to miners, paying for network security, rather than being destroyed
-in effect or taken by whoever first builds a capable quantum computer.
+**P2PK outputs.** No rescue protocol is known for P2PK outputs, so under Phase B alone their owners lose them for good.
+For these coins PWLR takes **nothing more from the owner than a freeze does**. It only changes where the coins go
+afterwards: to miners, paying for network security, rather than being locked away for good or, if the freeze is ever
+reversed, taken by whoever first builds a capable quantum computer.
 
-This holds because PWLR keeps any ownership-recovery mechanism that the sunset proposal provides (see
-[Ownership recovery](#ownership-recovery)). Owners keep every right they would have under a freeze, and gain one more:
-they can redeem through a miner.
+**Every other legacy output.** Here PWLR does take something a freeze would not: an owner who could satisfy a rescue
+protocol but has not done so by `H_redeem` may find that a quantum operator has redeemed the coin first. This is a
+deliberate trade-off, justified by what it does for the protocol as a whole:
+
+* **The deadline is long.** Owners get several years' notice before `H_sunset`, and then `GRACE` (about five years) in
+  which only they can move their coins.
+* **Coins left after that are very likely abandoned.** An owner who has neither migrated nor rescued in that time has
+  most likely lost their keys or died.
+* **A permanent freeze leaves a permanent temptation.** Frozen coins are dead supply and a standing target. There would
+  be lasting pressure to unfreeze them later, by a hard fork, on someone's terms.
+* **PWLR settles them by rule.** It releases those coins slowly and predictably, through the cap, to the miners who
+  secure the network as the block subsidy shrinks. No committee or vote decides who receives them.
+* **Rescue is never taken away.** After `H_redeem` the owner can still rescue a coin at any time until it is redeemed,
+  and the cap makes redemption slow (see [Throughput](#throughput)).
 
 Whether obsolete spending conditions should be retired is a separate question from what should happen to the coins
 that depend on them. PWLR addresses only the second. It is proposed as a complement to a migration policy adopted on
 its own merits, not as a reason to adopt one.
 
-A freeze and PWLR do differ in one respect: a freeze removes the affected coins from the spendable supply for good,
-while PWLR gradually returns them to circulation through block rewards. Neither creates new bitcoin.
+A freeze and PWLR do differ in one further respect: a freeze removes the affected coins from the spendable supply for
+good, while PWLR gradually returns them to circulation through block rewards. Neither creates new bitcoin.
 
-### Why PWLR adds no recovery rules
+### Why rescue and redemption have no priority rule
 
-Ownership recovery is already being designed as part of the sunset proposals. Defining a second mechanism in PWLR
-would duplicate that work and add complexity. PWLR therefore relies on whatever mechanism the sunset provides.
-
-Giving recovery priority over redemption would need further rules, such as freezing a coin while an ownership claim
-is pending. PWLR adds none: conflicting spends are resolved by Bitcoin's ordinary rules, which in practice means the
-first valid spend to be confirmed wins. This is fair:
+Giving rescue priority over redemption after `H_redeem` would need further rules, such as freezing a coin while an
+ownership claim is pending. PWLR adds none: conflicting spends are resolved by Bitcoin's ordinary rules, which in
+practice means the first valid spend to be confirmed wins. This is fair:
 
 * **If the public key was never revealed,** no one else can redeem the coin, so the owner is effectively first.
-* **If the public key was revealed,** the owner was always going to compete with quantum operators. The migration
-  deadline was their opportunity to move first.
+* **If the public key was revealed,** the owner had the migration deadline and then the whole grace period, in which
+  only they could move the coin. Before `H_redeem` the owner is always first.
+
+### Why P2PK outputs first, and the rest after a grace period
+
+[BIP 361][bip361] notes that no rescue protocol is believed possible for P2PK outputs, because a quantum operator knows
+everything their owner knows. A freeze is therefore final for them, and there is nothing to protect by delaying their
+redemption. Other output types may be covered by rescue protocols, such as proofs of knowledge of a BIP-32 parent key.
+Which coins a rescue protocol covers cannot be seen on the chain, so PWLR gives every output other than P2PK the same
+grace period, in which only a rescue spend can move it.
+
+P2PK outputs are identified by their `scriptPubKey` alone, so every node can decide exactly which coins are redeemable
+at each height.
 
 ### Adversarial incentive alignment
 
@@ -228,6 +268,20 @@ taking part in, or partnering with, the mining economy. That gives it a financia
 operation and value, because destroying that value would destroy its own returns. PWLR cannot stop a deliberately
 destructive adversary that is indifferent to profit. It aims to make economically motivated participation more
 attractive than disruption.
+
+### Answering BIP 361's objection to throttled redemption
+
+[BIP 361][bip361] considers and rejects proposals that "allow throttled theft of coins", on the grounds that this
+"leads to RBF battles and ultimately miners subsidizing their revenue from quantum recovered coins". PWLR is a
+throttled design, so it must answer both points.
+
+* **RBF battles.** Redemptions are not relayed, each one names the single payee that can confirm it, and only one fits
+  in a block. There is no public mempool contest in which competing redemptions outbid each other. Competing redemptions
+  of the same coin can still exist, but they compete through block production, which is what the cap limits (see
+  [Competing redemptions](#competing-redemptions)).
+* **Miners subsidizing their revenue.** In PWLR this is the purpose, not a side effect. As the block subsidy falls,
+  coins that would otherwise stay frozen forever pay for the security of everyone else's coins, at a pace fixed in
+  advance by the cap.
 
 ### Long-term security funding
 
@@ -305,6 +359,11 @@ Roughly 52,560 blocks are mined per year. At the full cap of 1 BTC, the first 1,
 years to redeem, and each further 1,000,000 BTC twice as long as the one before. Total redemption is not bounded in
 advance, but it slows as more is redeemed.
 
+P2PK outputs alone hold roughly 1,700,000 BTC. If quantum operators redeem them first, the cap could be fully used by
+P2PK redemptions for well over two decades, during and long after the grace period. In practice, then, an owner of
+another output type who has not yet rescued their coins is likely to have much longer than `GRACE` before their coin's
+turn comes. PWLR does not rely on this; it is a consequence of the cap.
+
 ### Why the redemption names its payee
 
 Without a payee commitment, a redemption fee would go to whichever miner confirms the transaction. Once a block containing
@@ -346,33 +405,35 @@ redemption opportunities.
 Requiring the remainder to go back to the identical `scriptPubKey` ensures that a partial redemption cannot be used to
 move coins to a new owner. Every satoshi that leaves a restricted UTXO leaves as a block reward.
 
-### Why every legacy output is eligible
+### Why every legacy output is eventually eligible
 
-PWLR applies one rule to all legacy outputs: anything not held in a post-quantum output at `H_sunset` can be moved
-afterwards only through redemption. It does not try to separate "quantum-vulnerable" outputs from others.
+PWLR does not try to separate "quantum-vulnerable" outputs from others. Apart from the earlier start for P2PK, it
+applies one rule to all legacy outputs: anything not held in a post-quantum output can be moved after `H_sunset` only by
+a rescue spend or, once redeemable, by a redemption.
 
-* **It is simple and predictable.** Every holder faces the same deadline and the same rule. The message to users is
-  simply: migrate before `H_sunset`.
+* **It is simple and predictable.** Every holder faces the same deadlines and the same rule. The message to users is
+  simply: migrate before `H_sunset`, and if you miss that, rescue before `H_redeem`.
 * **Classification by exposure is unreliable.** Whether a public key has been revealed cannot be fully determined from
   the chain. Keys may have been revealed in spends on other chains or forks, in signed messages, in wallet backups, or
   through address reuse. A rule based on exposure would draw an arbitrary line.
-* **Eligibility can be determined exactly.** Classifying by `scriptPubKey` type lets every node decide
-  deterministically which UTXOs are restricted. Classifying by script contents would be impossible for P2SH and P2WSH,
-  whose scripts are hidden until spent.
+* **Eligibility can be determined exactly.** Classifying by `scriptPubKey` lets every node decide deterministically
+  which UTXOs are restricted and which are redeemable. Classifying by script contents would be impossible for P2SH and
+  P2WSH, whose scripts are hidden until spent.
 * **Hidden keys need no special treatment.** A quantum operator cannot derive a key that has never been revealed, so an
-  output with an unrevealed key cannot be redeemed until its owner reveals it. Its owner keeps any recovery
-  mechanism the sunset proposal provides; proofs based on hashes remain secure against quantum attacks. If the owner
-  instead signs a redemption, the public key becomes visible, and any remainder is then exposed like any other.
+  output with an unrevealed key cannot be redeemed until its owner reveals it. Its owner keeps the rescue protocol;
+  proofs based on hashes remain secure against quantum attacks. If the owner instead signs a redemption, the public key
+  becomes visible, and any remainder is then exposed like any other.
 * **Outputs that need no signature are harmless to include.** Some legacy scripts, such as hash locks or
-  anyone-can-spend outputs, need no signature. Under PWLR their value can still leave only as a capped block reward.
-  Because no signature covers the outputs of such a redemption, anyone who sees it can substitute a different payee
-  commitment. In practice these coins go to whichever miner redeems them, within the cap.
+  anyone-can-spend outputs, need no signature. Under PWLR their value can still leave only as a capped block reward,
+  and only from `H_redeem`. Because no signature covers the outputs of such a redemption, anyone who sees it can
+  substitute a different payee commitment. In practice these coins go to whichever miner redeems them, within the cap.
 
 ### Owners who still hold their keys
 
-PWLR also gives an exit to owners who could not migrate in time, such as holders of outputs under a timelock that
-expires after `H_sunset`. Under a freeze these coins would be lost for good. Under PWLR their owner can still redeem
-them by partnering with a miner:
+Owners who can satisfy a rescue protocol can move their coins themselves under Phase B. PWLR also gives an exit to
+owners who cannot, such as holders of P2PK outputs who still have their keys, or owners whose wallets no rescue
+protocol covers. Under a freeze these coins would be lost for good. Under PWLR, once the coins are redeemable, their
+owner can still redeem them by partnering with a miner:
 
 1. The owner signs a redemption that commits to a pool's payee script.
 2. The pool confirms it in a block it mines and pays the owner an agreed share of the redeemed amount.
@@ -409,18 +470,18 @@ the payee script to be a post-quantum output keeps redeemed value out of the vul
 
 PWLR deliberately leaves the choice of post-quantum signature scheme to the sunset and migration proposals. It defines a
 post-quantum output by reference to the sunset proposal, so whatever scheme is adopted there applies to PWLR
-automatically. This also means that "restricted" in PWLR means exactly "disabled by the sunset", so the two proposals
+automatically. This also means that "restricted" in PWLR means exactly "restricted by the sunset", so the two proposals
 cannot disagree about which coins are affected.
 
 ## Backward Compatibility
 
-Compared with today's consensus rules, PWLR only adds restrictions: after `H_sunset`, legacy UTXOs can be spent only by
-redemption transactions, and blocks containing a redemption must meet the coinbase rule. It is therefore a soft fork
-relative to the current rules, whether deployed in place of a sunset's freeze phase or as a separate soft fork.
+Compared with today's consensus rules, the sunset together with PWLR only adds restrictions: after `H_sunset`, legacy
+UTXOs can be spent only by rescue spends or redemption transactions, and blocks containing a redemption must meet the
+coinbase rule. It is therefore a soft fork relative to the current rules, whether deployed with the sunset proposal or
+as a separate soft fork.
 
-Compared with a freeze such as [BIP 361][bip361] Phase B, PWLR is less restrictive, because it permits redemptions that
-a freeze would reject. PWLR is therefore an alternative to the freeze, not an addition to it, and must be adopted
-before the freeze takes effect (see [Activation](#activation)).
+Compared with [BIP 361][bip361] Phase B alone, PWLR is less restrictive, because it permits redemptions that Phase B
+would reject. It must therefore be adopted before Phase B takes effect (see [Activation](#activation)).
 
 Wallets and nodes that do not implement PWLR are not affected before `H_sunset`. After `H_sunset`, owners of restricted
 UTXOs cannot spend them normally, as under the sunset itself.
@@ -438,15 +499,16 @@ UTXOs cannot spend them normally, as under the sunset itself.
 * **Profit-indifferent adversaries.** An attacker that does not care about profit is not deterred by PWLR.
 * **Outputs that cannot move before the deadline.** Outputs under a timelock that expires after `H_sunset`, and
   outputs that depend on pre-signed transactions (such as open Lightning channels or vault designs), may be impossible
-  to migrate in time. They become restricted like any other legacy output, but their owners can still redeem them
-  through a miner (see [Owners who still hold their keys](#owners-who-still-hold-their-keys)). Wallets and protocols
+  to migrate in time. They become restricted like any other legacy output. Their owners may be able to use a rescue
+  protocol, and can otherwise redeem them through a miner once they are redeemable (see [Owners who still hold their keys](#owners-who-still-hold-their-keys)). Wallets and protocols
   should still plan to migrate before the deadline.
 * **Value returned to key holders.** If pools compete for redemption deals, they may pass most of the redeemed value
   back to the key holder, whether an owner or a quantum operator. Owners would then recover more, but less would remain
   with miners as security funding. How the value divides in practice needs economic analysis.
 * **Legitimate owners.** Owners who missed the migration deadline are bound by the same restrictions. They can use
-  any recovery mechanism the sunset proposal provides, or redeem through a miner. If their public key has been
-  revealed, a quantum operator may spend the coin first.
+  the sunset proposal's rescue protocol at any time, or redeem through a miner once the coin is redeemable. Before
+  `H_redeem`, a quantum operator can redeem only P2PK outputs. From `H_redeem`, if an owner's public key has been
+  revealed, a quantum operator may spend the coin before the owner rescues it.
 
 ### Mining centralization
 
@@ -495,24 +557,30 @@ study. They are not part of this proposal.
 
 PWLR builds on existing post-quantum migration proposals.
 
-* [BIP 361][bip361] specifies post-quantum migration and the sunset of vulnerable legacy signature schemes.
+* [BIP 361][bip361] specifies post-quantum migration and the sunset of vulnerable legacy signature schemes. Its
+  Phase B restricts legacy spends to rescue protocols. It leaves P2PK outputs, which no rescue protocol is believed to
+  cover, to an "Hourglass style" proposal.
 * The Hourglass proposals ([v1][hourglass], [v2][hourglass2]) limit how quickly P2PK outputs can be spent after a
   quantum break. Hourglass V2 allows at most one P2PK output and 1 BTC to be spent per block. It limits the rate of
   spending but does not restrict where the coins go: the spender can send them anywhere.
 * [Quantum Landmines and Vulnerable Coin Auctions][landmines] describes collateral, commit-reveal and auction schemes
   for contesting quantum theft of legacy coins. It mentions giving forfeited collateral to miners as one option.
 
-PWLR takes Hourglass V2's limit of one coin and 1 BTC per block as its starting point: it is PWLR's initial cap. PWLR
-differs in three ways:
+For P2PK outputs, PWLR is an alternative to Hourglass. It takes Hourglass V2's limit of one coin and 1 BTC per block as
+its starting point: it is PWLR's initial cap. PWLR differs in three ways:
 
-* it applies to every legacy output, not only P2PK;
+* it applies to P2PK outputs from `H_sunset` and to every other legacy output from `H_redeem`, not only to P2PK;
 * redeemed value **must** go to the miner of the block, through the coinbase, rather than to an output of the
   spender's choosing; and
 * the cap halves as value is redeemed.
 
 ## Open Questions
 
-* The cap parameters `CAP_MAX` and `R_HALF`.
+* The cap parameters `CAP_MAX` and `R_HALF`, and the grace period `GRACE`.
+* Whether the authors of BIP 361 would adopt PWLR as part of Phase B, or whether it should proceed as a separate soft
+  fork.
+* Whether output types other than P2PK for which no rescue protocol is possible should also be redeemable from
+  `H_sunset`.
 * Fee sniping and reorganization incentives, including cumulative rewards across multiple blocks.
 * Mining centralization through exclusive arrangements between quantum operators and pools.
 * Whether the payee rule can accommodate pools that pay miners directly through many coinbase outputs.
@@ -521,9 +589,8 @@ differs in three ways:
 * Out-of-band compensation between miners and quantum operators.
 * Whether extra mining revenue leads to a meaningful increase in security.
 * How much of the redeemed value pools will keep, and how much they will pass back to key holders.
-* PWLR depends on the sunset proposal for ownership recovery, and BIP 361's recovery mechanism is not yet specified.
-* Compatibility with other post-quantum migration and sunset proposals, and whether their authors would adopt PWLR in
-  place of a freeze.
+* PWLR depends on the sunset proposal for rescue, and BIP 361's rescue protocols are not yet specified.
+* Compatibility with other post-quantum migration and sunset proposals, and with Hourglass.
 * The behavior of profit-indifferent or externally paid adversaries.
 * A standard interface for submitting redemptions to pools and adding them to block templates.
 * The long-term consequences of redistributing bitcoin previously considered permanently lost.
@@ -539,13 +606,22 @@ A reference model of the PWLR rules, with test vectors, is in the [bip-pwlr](bip
 * [`gen_test_vectors.py`](bip-pwlr/gen_test_vectors.py) generates the vectors. Each expected result is written by
   hand from this specification.
 
-The model is not a node implementation. It does not validate legacy scripts or signatures; each input states whether
-its spending conditions are satisfied and which sighash types it uses. It also uses a placeholder definition of a
+The model is not a node implementation. It does not validate legacy scripts, signatures or rescue protocols; each
+input states whether its legacy spending conditions are satisfied, whether it is a valid rescue spend, and which
+sighash types it uses. It also uses a placeholder definition of a
 post-quantum output, since that is set by the sunset proposal. A full node implementation depends on the sunset
 proposal and its post-quantum output types being implemented first.
 
 ## Changelog
 
+* __0.12.0__ (2026-12-07):
+    * Correct the relationship with BIP 361: its Phase B is a rescue protocol, not a freeze. PWLR now keeps Phase B's
+      rescue path and adds redemption as a second spending path, instead of replacing Phase B.
+    * Open redemption in two stages: P2PK outputs from `H_sunset`, and every other legacy output from `H_redeem`, after
+      a grace period of about five years.
+    * Define a restricted UTXO by its `scriptPubKey` when spent, which covers remainders and legacy outputs created
+      after `H_sunset`.
+    * Answer BIP 361's objection to throttled redemption, and describe PWLR as an alternative to Hourglass for P2PK.
 * __0.11.2__ (2026-12-06):
     * Add the mailing-list discussion link to the header.
 * __0.11.1__ (2026-12-06):

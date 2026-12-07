@@ -4,10 +4,11 @@
 This is an executable description of the rules in bip-pwlr.md, not a node
 implementation. Two things are stand-ins:
 
-* Legacy script and signature validation is not performed. Each input states
-  whether its original legacy spending conditions are satisfied
-  (`script_valid`) and which sighash types its signatures use
-  (`sighash_types`). The model checks only the PWLR-specific requirement that
+* Legacy script, signature and rescue-protocol validation is not performed.
+  Each input states whether its original legacy spending conditions are
+  satisfied (`script_valid`), whether it is a valid rescue spend under the
+  sunset proposal's rules (`rescue_valid`), and which sighash types its
+  signatures use (`sighash_types`). The model checks only the PWLR-specific requirement that
   every signature commits to all outputs.
 * What counts as a post-quantum output is defined by the sunset proposal PWLR
   is deployed with. As a placeholder, this model treats a witness version 3
@@ -26,6 +27,7 @@ from typing import List, Optional, Tuple
 
 CAP_MAX = 100_000_000                 # 1 BTC, in satoshis
 R_HALF = 1_000_000 * 100_000_000      # 1,000,000 BTC, in satoshis
+GRACE = 262_800                       # blocks from H_sunset to H_redeem (~5 years)
 
 SIGHASH_DEFAULT = 0x00                # Taproot key-path default
 SIGHASH_ALL = 0x01
@@ -35,6 +37,7 @@ OP_RETURN = 0x6A
 OP_PUSHDATA1 = 0x4C
 OP_PUSHDATA2 = 0x4D
 OP_3 = 0x53
+OP_CHECKSIG = 0xAC
 
 
 # Data model ------------------------------------------------------------------
@@ -50,12 +53,12 @@ class Coin:
     """A UTXO being spent."""
     value: int
     script: bytes
-    restricted: bool
 
 
 @dataclass
 class TxIn:
     script_valid: bool = True
+    rescue_valid: bool = False
     sighash_types: List[int] = field(default_factory=lambda: [SIGHASH_ALL])
 
 
@@ -78,6 +81,22 @@ class Block:
 def is_post_quantum(script: bytes) -> bool:
     """Placeholder: the sunset proposal defines post-quantum output types."""
     return len(script) == 34 and script[0] == OP_3 and script[1] == 0x20
+
+
+def is_p2pk(script: bytes) -> bool:
+    """<33-byte or 65-byte public key> OP_CHECKSIG, with a direct push."""
+    return (len(script) in (35, 67) and script[0] == len(script) - 2
+            and script[-1] == OP_CHECKSIG)
+
+
+def is_restricted(coin: Coin, height: int, h_sunset: int) -> bool:
+    return height >= h_sunset and not is_post_quantum(coin.script)
+
+
+def is_redeemable(coin: Coin, height: int, h_sunset: int) -> bool:
+    if not is_restricted(coin, height, h_sunset):
+        return False
+    return height >= h_sunset + GRACE or is_p2pk(coin.script)
 
 
 def parse_payee_commitment(out: TxOut) -> Optional[bytes]:
@@ -132,18 +151,25 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
     if fee < 0:
         return TxResult(False, "outputs-exceed-inputs")
 
-    spends_restricted = height >= h_sunset and any(c.restricted for c in tx.spent)
-    if not spends_restricted:
+    restricted = [i for i, c in enumerate(tx.spent) if is_restricted(c, height, h_sunset)]
+    if not restricted:
         # PWLR does not affect this transaction. Ordinary rules apply.
         return TxResult(True, "ok-not-redemption", fee=fee)
+
+    # Every restricted input is a rescue spend: the sunset proposal's rules
+    # govern it, and PWLR adds nothing.
+    if all(tx.inputs[i].rescue_valid for i in restricted):
+        return TxResult(True, "ok-rescue", fee=fee)
 
     # From here on, the transaction must be a redemption transaction.
     cap = redemption_cap(redeemed_before)
 
-    # Rule 1: exactly one input, spending a restricted UTXO.
+    # Rule 1: exactly one input, spending a redeemable UTXO.
     if len(tx.inputs) != 1 or len(tx.spent) != 1:
         return TxResult(False, "redemption-input-count")
     coin, txin = tx.spent[0], tx.inputs[0]
+    if not is_redeemable(coin, height, h_sunset):
+        return TxResult(False, "redemption-not-yet-redeemable")
 
     # Rule 2: original legacy spending conditions are satisfied.
     if not txin.script_valid:
@@ -229,12 +255,13 @@ def check_block(block: Block, h_sunset: int, redeemed_before: int) -> BlockResul
 # Test vector runner ----------------------------------------------------------
 
 def _coin(d):
-    return Coin(d["value"], bytes.fromhex(d["script"]), d["restricted"])
+    return Coin(d["value"], bytes.fromhex(d["script"]))
 
 
 def _tx(d):
     return Tx(spent=[_coin(c) for c in d["spent"]],
-              inputs=[TxIn(i["script_valid"], i["sighash_types"]) for i in d["inputs"]],
+              inputs=[TxIn(i["script_valid"], i.get("rescue_valid", False), i["sighash_types"])
+                      for i in d["inputs"]],
               outputs=[TxOut(o["value"], bytes.fromhex(o["script"])) for o in d["outputs"]])
 
 
@@ -242,6 +269,7 @@ def run_vectors(path: str) -> bool:
     with open(path) as f:
         data = json.load(f)
     h_sunset = data["h_sunset"]
+    assert data["h_redeem"] == h_sunset + GRACE, "vectors use a different GRACE"
     failures = 0
 
     for v in data["cap"]:

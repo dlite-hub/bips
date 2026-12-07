@@ -1,6 +1,7 @@
 {
   "description": "Test vectors for the PWLR reference model. Amounts are in satoshis; scripts are hex. Post-quantum outputs use a placeholder form (OP_3 followed by a 32-byte push).",
   "h_sunset": 1000000,
+  "h_redeem": 1262800,
   "cap": [
     {
       "description": "no value redeemed yet",
@@ -41,19 +42,19 @@
   "transactions": [
     {
       "description": "partial redemption of 1 BTC from a 50 BTC coin",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -77,19 +78,19 @@
     },
     {
       "description": "partial redemption with fee above the cap",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -113,19 +114,19 @@
     },
     {
       "description": "partial redemption with zero fee",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -149,19 +150,19 @@
     },
     {
       "description": "remainder sent to a different script",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -185,19 +186,19 @@
     },
     {
       "description": "partial redemption leaving a zero-value remainder",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -221,19 +222,19 @@
     },
     {
       "description": "full redemption of a 0.5 BTC coin",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -253,19 +254,19 @@
     },
     {
       "description": "full redemption of a coin larger than the cap",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 200000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -285,30 +286,30 @@
     },
     {
       "description": "redemption with two inputs",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           },
           {
             "value": 100000000,
-            "script": "76a914222222222222222222222222222222222222222288ac",
-            "restricted": false
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
           },
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -332,19 +333,19 @@
     },
     {
       "description": "legacy spending conditions not satisfied",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": false,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -368,19 +369,19 @@
     },
     {
       "description": "signature uses SIGHASH_SINGLE",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               3
             ]
@@ -404,19 +405,19 @@
     },
     {
       "description": "Taproot key-path signature with SIGHASH_DEFAULT",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               0
             ]
@@ -440,19 +441,19 @@
     },
     {
       "description": "payee is not a post-quantum output",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -476,19 +477,19 @@
     },
     {
       "description": "payee commitment carries value",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -512,19 +513,19 @@
     },
     {
       "description": "outputs in the wrong order",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -548,19 +549,19 @@
     },
     {
       "description": "extra output",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -588,19 +589,19 @@
     },
     {
       "description": "ordinary spend of a legacy coin after the sunset",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 50000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -620,19 +621,19 @@
     },
     {
       "description": "ordinary spend of a post-quantum coin is unaffected",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 0,
       "tx": {
         "spent": [
           {
             "value": 100000000,
-            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "restricted": false
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -658,13 +659,13 @@
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -684,19 +685,19 @@
     },
     {
       "description": "after the first halving, 0.5 BTC fee is allowed",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 100000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -720,19 +721,19 @@
     },
     {
       "description": "after the first halving, 0.6 BTC fee is over the cap",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 100000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -756,19 +757,19 @@
     },
     {
       "description": "cap is zero: no redemption is possible",
-      "height": 1000010,
+      "height": 1262810,
       "redeemed_before": 2700000000000000,
       "tx": {
         "spent": [
           {
             "value": 5000000000,
-            "script": "76a914111111111111111111111111111111111111111188ac",
-            "restricted": true
+            "script": "76a914111111111111111111111111111111111111111188ac"
           }
         ],
         "inputs": [
           {
             "script_valid": true,
+            "rescue_valid": false,
             "sighash_types": [
               1
             ]
@@ -789,6 +790,321 @@
         "valid": false,
         "reason": "redemption-fee-over-cap"
       }
+    },
+    {
+      "description": "grace period: P2PK partial redemption is allowed",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "grace period: uncompressed-key P2PK full redemption is allowed",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 50000000,
+            "script": "410444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "grace period: P2PKH redemption is not yet allowed",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-yet-redeemable"
+      }
+    },
+    {
+      "description": "last block of the grace period: P2PKH redemption is not yet allowed",
+      "height": 1262799,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-not-yet-redeemable"
+      }
+    },
+    {
+      "description": "first block at H_redeem: P2PKH redemption is allowed",
+      "height": 1262800,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-redemption"
+      }
+    },
+    {
+      "description": "grace period: rescue spend of a P2PKH coin",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4999999000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-rescue"
+      }
+    },
+    {
+      "description": "after H_redeem: rescue spend is still allowed",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4999999000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-rescue"
+      }
+    },
+    {
+      "description": "rescue spend of a P2PK coin (if a rescue protocol covered it)",
+      "height": 1000010,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4999999000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-rescue"
+      }
+    },
+    {
+      "description": "rescue spend with a second restricted input that is not a rescue",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 100000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 100000000,
+            "script": "76a914222222222222222222222222222222222222222288ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "rescue_valid": true,
+            "sighash_types": [
+              1
+            ]
+          },
+          {
+            "script_valid": true,
+            "rescue_valid": false,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 199999000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "redemption-input-count"
+      }
     }
   ],
   "blocks": [
@@ -796,10 +1112,10 @@
       "description": "block with one redemption, whole coinbase to the payee",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 412502000,
+            "value": 178127000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -808,13 +1124,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -835,13 +1151,13 @@
             "spent": [
               {
                 "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-                "restricted": false
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -866,10 +1182,10 @@
       "description": "zero-value witness commitment alongside the payee output",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 412500000,
+            "value": 178125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           {
@@ -882,13 +1198,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -917,10 +1233,10 @@
       "description": "coinbase splits the reward with another script",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 312502000,
+            "value": 78127000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           {
@@ -933,13 +1249,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -960,13 +1276,13 @@
             "spent": [
               {
                 "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-                "restricted": false
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -991,10 +1307,10 @@
       "description": "coinbase pays a script other than the payee",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 412502000,
+            "value": 178127000,
             "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ],
@@ -1003,13 +1319,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1030,13 +1346,13 @@
             "spent": [
               {
                 "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-                "restricted": false
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1061,10 +1377,10 @@
       "description": "two redemptions in one block",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 512500000,
+            "value": 278125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1073,13 +1389,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1100,13 +1416,13 @@
             "spent": [
               {
                 "value": 2000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1135,10 +1451,10 @@
       "description": "coinbase claims more than subsidy plus fees",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 412502001,
+            "value": 178127001,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1147,13 +1463,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1174,13 +1490,13 @@
             "spent": [
               {
                 "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-                "restricted": false
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1205,10 +1521,10 @@
       "description": "redemption that crosses a threshold uses the parent's cap",
       "redeemed_before": 99999970000000,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 412500000,
+            "value": 178125000,
             "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         ],
@@ -1217,13 +1533,13 @@
             "spent": [
               {
                 "value": 5000000000,
-                "script": "76a914111111111111111111111111111111111111111188ac",
-                "restricted": true
+                "script": "76a914111111111111111111111111111111111111111188ac"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1252,10 +1568,10 @@
       "description": "block without a redemption: coinbase unrestricted",
       "redeemed_before": 0,
       "block": {
-        "height": 1000010,
+        "height": 1262810,
         "coinbase_outputs": [
           {
-            "value": 312502000,
+            "value": 78127000,
             "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           },
           {
@@ -1268,13 +1584,13 @@
             "spent": [
               {
                 "value": 100000000,
-                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-                "restricted": false
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ],
             "inputs": [
               {
                 "script_valid": true,
+                "rescue_valid": false,
                 "sighash_types": [
                   1
                 ]
@@ -1284,6 +1600,96 @@
               {
                 "value": 99998000,
                 "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "grace period: block with a P2PK redemption",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1000010,
+        "coinbase_outputs": [
+          {
+            "value": 412500000,
+            "script": "5320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "rescue_valid": false,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "21023333333333333333333333333333333333333333333333333333333333333333ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 100000000
+      }
+    },
+    {
+      "description": "block with a rescue spend and no redemption: coinbase unrestricted",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 78126000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "rescue_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4999999000,
+                "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
               }
             ]
           }
