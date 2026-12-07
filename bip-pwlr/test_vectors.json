@@ -1287,6 +1287,42 @@
       }
     },
     {
+      "description": "sunset-valid spend with redemption-shaped outputs is not a redemption",
+      "height": 1262810,
+      "redeemed_before": 0,
+      "tx": {
+        "spent": [
+          {
+            "value": 5000000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          }
+        ],
+        "inputs": [
+          {
+            "script_valid": true,
+            "sunset_valid": true,
+            "sighash_types": [
+              1
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "value": 4900000000,
+            "script": "76a914111111111111111111111111111111111111111188ac"
+          },
+          {
+            "value": 0,
+            "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok-sunset"
+      }
+    },
+    {
       "description": "sunset-valid spend of a P2PK coin (if a rescue protocol covered it)",
       "height": 1000010,
       "redeemed_before": 0,
@@ -1945,6 +1981,53 @@
               {
                 "value": 4999999000,
                 "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "reason": "ok",
+        "redeemed_after": 0
+      }
+    },
+    {
+      "description": "redemption-shaped sunset-valid spend does not restrict coinbase or change R",
+      "redeemed_before": 0,
+      "block": {
+        "height": 1262810,
+        "coinbase_outputs": [
+          {
+            "value": 178125000,
+            "script": "5320bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "txs": [
+          {
+            "spent": [
+              {
+                "value": 5000000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              }
+            ],
+            "inputs": [
+              {
+                "script_valid": true,
+                "sunset_valid": true,
+                "sighash_types": [
+                  1
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "value": 4900000000,
+                "script": "76a914111111111111111111111111111111111111111188ac"
+              },
+              {
+                "value": 0,
+                "script": "6a225320aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               }
             ]
           }

@@ -65,6 +65,11 @@ def sunset_valid_spend(v_in, script=P2PKH):
               inputs=[txin(sunset_valid=True)])
 
 
+def sunset_valid_redemption_shaped_spend(v_in, script=P2PKH):
+    return tx([coin(v_in, script)], [out(v_in - BTC, script), out(0, commitment(PQ_POOL))],
+              inputs=[txin(sunset_valid=True)])
+
+
 def ok_redemption():
     return {"valid": True, "reason": "ok-redemption"}
 
@@ -180,6 +185,9 @@ tx_vectors = [
      IN_GRACE, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
     ("after H_redeem: sunset-valid spend is still allowed",
      HEIGHT, 0, sunset_valid_spend(50 * BTC), {"valid": True, "reason": "ok-sunset"}),
+    ("sunset-valid spend with redemption-shaped outputs is not a redemption",
+     HEIGHT, 0, sunset_valid_redemption_shaped_spend(50 * BTC),
+     {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend of a P2PK coin (if a rescue protocol covered it)",
      IN_GRACE, 0, sunset_valid_spend(50 * BTC, P2PK), {"valid": True, "reason": "ok-sunset"}),
     ("sunset-valid spend with a second restricted input that is not sunset-valid",
@@ -221,6 +229,7 @@ block_vectors = [
 ]
 
 sunset_spend = sunset_valid_spend(50 * BTC)
+sunset_redemption_shaped_spend = sunset_valid_redemption_shaped_spend(50 * BTC)
 block_vectors += [
     ("grace period: block with a P2PK redemption",
      0, [out((50 * BTC >> (IN_GRACE // 210_000)) + BTC, PQ_POOL)],
@@ -228,6 +237,9 @@ block_vectors += [
      {"valid": True, "reason": "ok", "redeemed_after": BTC}, IN_GRACE),
     ("block with a sunset-valid spend and no redemption: coinbase unrestricted",
      0, [out(SUBSIDY + 1000, PQ_OTHER)], [sunset_spend],
+     {"valid": True, "reason": "ok", "redeemed_after": 0}),
+    ("redemption-shaped sunset-valid spend does not restrict coinbase or change R",
+     0, [out(SUBSIDY + BTC, PQ_OTHER)], [sunset_redemption_shaped_spend],
      {"valid": True, "reason": "ok", "redeemed_after": 0}),
 ]
 block_vectors = [v if len(v) == 6 else v + (HEIGHT,) for v in block_vectors]

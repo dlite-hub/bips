@@ -18,8 +18,8 @@ This document proposes Proof-of-Work Restricted Legacy Redemption (PWLR), a cons
 spend legacy UTXOs after the signature sunset of [BIP 361][bip361]. BIP 361's Phase B restricts spending with legacy
 ECDSA/Schnorr signatures to a quantum-safe *rescue protocol*, which only the authentic owner can satisfy. PWLR keeps
 that rescue path unchanged and adds a *redemption* path: a transaction that satisfies a UTXO's original legacy
-spending conditions may move value out of it only as a transaction fee, which is collected by the miner of the block
-through the coinbase transaction.
+spending conditions may move value out of it only as a transaction fee, which goes through the coinbase transaction to
+a payee the redemption names.
 
 Redemption opens in two stages. P2PK outputs, for which BIP 361 notes no rescue protocol is believed possible, become
 redeemable when Phase B begins. Every other legacy output becomes redeemable after a further grace period, during which
@@ -117,19 +117,21 @@ The key words "MUST", "MUST NOT", "SHOULD" and "MAY" are to be interpreted as de
 
 ### Redemption transactions
 
-At or after `H_sunset`, a transaction that spends a restricted UTXO is valid only if each of its restricted inputs is a
-sunset-valid spend, or the transaction is a **redemption transaction**. A redemption transaction satisfies all of the
-following:
+At or after `H_sunset`, a transaction that spends a restricted UTXO is first tested under the sunset proposal's rules.
+If each restricted input is a sunset-valid spend, the transaction is not a **redemption transaction**, even if it has
+redemption-shaped outputs. Otherwise, it is valid only if it is a redemption transaction: a transaction spending a
+restricted UTXO whose input is not a sunset-valid spend and that satisfies all of the following. Only redemption
+transactions count toward `R_h` and trigger the block rules.
 
 1. It has exactly one input, and that input spends a redeemable UTXO with value `V_in`.
-2. The input satisfies the UTXO's original legacy spending conditions under the script validation rules that applied
-   before `H_sunset`. The sunset's restriction of legacy signatures (its rescue requirement) does not apply to this
-   input.
-3. Every non-empty signature passed to a signature-checking opcode for the input, whether or not it verifies, uses
-   `SIGHASH_ALL`. For a Taproot input, a key-path or script-path signature may instead use `SIGHASH_DEFAULT`: a 64-byte
-   Schnorr signature uses `SIGHASH_DEFAULT`, while the sighash type of a 65-byte Schnorr signature is its last byte. The
-   sighash type of an ECDSA signature is its last byte. Empty signatures are ignored. Any other sighash type, including
-   an `ANYONECANPAY` variant, makes the transaction invalid.
+2. The input satisfies its original spending conditions under every consensus rule active for block `h`, except that
+   the sunset proposal's restriction on legacy ECDSA/Schnorr signatures is not applied to this input.
+3. Every signature for the input that verifies successfully commits to all outputs: it uses `SIGHASH_ALL`, or, for a
+   Taproot key-path or script-path signature, it may use `SIGHASH_DEFAULT`. A 64-byte Schnorr signature uses
+   `SIGHASH_DEFAULT`; a 65-byte Schnorr signature's type is its last byte; an ECDSA signature's type is its last byte.
+   Empty signatures and signatures that do not verify are ignored, including tapscript unknown-public-key-type
+   signatures, which are never verified. Any successfully verified signature with another sighash type, including an
+   `ANYONECANPAY` variant, makes the transaction invalid.
 4. Its outputs are one of the following:
    * **Partial redemption:** exactly two outputs. Output 0 has a `scriptPubKey` byte-for-byte identical to the
      `scriptPubKey` of the spent restricted UTXO, with value `V_out` where
@@ -152,8 +154,8 @@ At or after `H_sunset`:
 1. A block MUST NOT contain more than one redemption transaction.
 2. If a block contains a redemption transaction whose payee commitment names payee script `P`, every coinbase output
    with a non-zero value MUST have `scriptPubKey` equal to `P`. Zero-value coinbase outputs, such as the witness
-   commitment, are unaffected. As a result, the entire block reward (subsidy, ordinary fees and the redemption fee) goes
-   to `P`.
+   commitment, are unaffected. As a result, every satoshi the coinbase claims goes to `P`; any unclaimed amount stays
+   unclaimed under the existing rules.
 3. The existing rule that coinbase outputs may not exceed the block subsidy plus total fees is unchanged. Redemption
    fees are counted as ordinary fees.
 4. The existing coinbase maturity rule (100 blocks) is unchanged and applies to the redeemed value.
@@ -184,19 +186,16 @@ other UTXO: in practice, the first to be confirmed wins.
 
 ### Activation
 
-PWLR adds a spending path to Phase B of [BIP 361][bip361], or to the equivalent phase of another sunset proposal. It is
-intended to be activated in the same deployment as that proposal. It therefore specifies no activation mechanism of its
-own: the sunset proposal's mechanism and timetable apply, and PWLR's rules take effect at `H_sunset`.
+PWLR can be deployed only as part of the consensus rules that implement the sunset: either in the sunset proposal's own
+deployment, or in one soft fork that implements the sunset's phases together with PWLR. It specifies no activation
+mechanism of its own. The deployment's mechanism and timetable apply, and PWLR's redemption rules take effect at
+`H_sunset`.
 
-PWLR could instead be deployed as its own soft fork, activated separately but taking effect at `H_sunset`.
-
-In either case:
-
-* PWLR must be activated before `H_sunset`. Once Phase B is in force without PWLR, adding redemption would loosen the
-  rules and so require a hard fork.
-* PWLR is an alternative to a separate rule for spending P2PK outputs, such as Hourglass. If both were in force, a
-  P2PK output could be spent under whichever rule is less restrictive, and PWLR's payee restriction would have no effect
-  on P2PK outputs.
+* PWLR must be in place before the sunset's rules activate. It cannot be added after the sunset proposal's rules are
+  already activated: its Phase A output exemption and Phase B redemption path would loosen those rules and could not
+  be a soft fork.
+* PWLR and Hourglass are alternative treatments of P2PK. A deployment including both would have to define how they
+  combine. If Hourglass were an alternative spending path, PWLR's payee rule would not bind P2PK spends.
 * The interval between activation and `H_sunset` must give holders several years of notice to migrate. `GRACE` then
   gives outputs other than P2PK a further period in which only sunset-valid spending can move them.
 
@@ -254,8 +253,9 @@ practice means the first valid spend to be confirmed wins. This is fair:
 
 * **If spending requires a public key that was never revealed,** no one else can redeem the coin, so the owner is
   effectively first.
-* **If redemption depends on a revealed public key,** the owner had the migration deadline and then the whole grace
-  period, in which only they could move the coin. Before `H_redeem` the owner is always first.
+* **If redemption depends on a revealed public key,** the owner had the migration deadline and, for outputs other than
+  P2PK, the whole grace period in which only they could move the coin. P2PK is redeemable from `H_sunset` by anyone able
+  to satisfy its script.
 
 After `H_redeem`, a miner choosing between a rescue-protocol transaction paying an ordinary fee and a conflicting
 redemption of the same coin can earn more by confirming the redemption, up to the cap. PWLR adds no rule overriding
@@ -288,10 +288,10 @@ attractive than disruption.
 "leads to RBF battles and ultimately miners subsidizing their revenue from quantum recovered coins". PWLR is a
 throttled design, so it must answer both points.
 
-* **RBF battles.** Redemptions are not relayed, each one names the single payee that can confirm it, and only one fits
-  in a block. There is no public mempool contest in which competing redemptions outbid each other. Competing redemptions
-  of the same coin can still exist, but they compete through block production, which is what the cap limits (see
-  [Competing redemptions](#competing-redemptions)).
+* **RBF battles.** Redemptions are not relayed, each one names the single payee entitled to its block's claimed reward,
+  and only one fits in a block. There is no public mempool contest in which competing redemptions outbid each other.
+  Competing redemptions of the same coin can still exist, but they compete through block production, which is what the
+  cap limits (see [Competing redemptions](#competing-redemptions)).
 * **Miners subsidizing their revenue.** In PWLR this is the purpose, not a side effect. As the block subsidy falls,
   coins that would otherwise stay frozen forever can pay for the security of everyone else's coins, at a pace fixed in
   advance by the cap.
@@ -388,20 +388,21 @@ Without a payee commitment, a redemption fee would go to whichever miner confirm
 containing a redemption was published, the transaction would be public, and a rival miner could replace that block with
 its own, include the same redemption, and take the fee. Redemptions would become a target for fee sniping.
 
-Requiring the coinbase to pay **everything** to the committed payee script prevents this:
+Requiring every satoshi claimed by the coinbase to go to the committed payee script prevents this:
 
-* **Rival miners gain nothing from copying it.** A rival that includes someone else's redemption must hand its whole
-  block reward to that party. It can still replace the block without the redemption, but then it earns no more than
-  from any ordinary block. Copying a published redemption therefore adds no incentive to reorganize. A rival that
-  holds its *own* valid redemption of the same coin is a different case; see
+* **Rival miners gain nothing from copying a redemption whose payee is bound by a verified signature.** A rival that
+  includes it must hand every satoshi it claims to that payee. It can still replace the block without the redemption,
+  but then it earns no more than from any ordinary block. Copying such a redemption therefore adds no incentive to
+  reorganize. A rival that holds its *own* valid redemption of the same coin is a different case; see
   [Competing redemptions](#competing-redemptions).
 * **A non-miner cannot simply name itself.** A quantum operator can commit to its own script, but then any miner that
-  confirms the redemption gives up its entire block reward, including the subsidy. The operator would in effect have to
-  buy the whole block. Realizing redeemed value therefore still requires producing a block, or an economic arrangement
-  with someone who does.
+  confirms the redemption gives up every satoshi it could claim, including the subsidy. The operator would in effect
+  have to buy the whole block. Realizing redeemed value therefore still requires producing a block, or an economic
+  arrangement with someone who does.
 
-When an input requires a signature, the sighash restriction ensures that it covers the payee commitment, so neither
-part can be changed after signing.
+If satisfying the input requires at least one successfully verified signature, that signature covers the payee
+commitment. Otherwise, including for signature-free scripts and scripts satisfiable with a non-verifying signature,
+anyone can replace the commitment.
 
 ### Competing redemptions
 
@@ -410,10 +411,10 @@ first; the protocol could not reliably do so. Several parties may derive the sam
 equally valid redemptions of the same coin, each committed to a different payee. Whichever is confirmed first wins.
 As in mining, spending on computation does not guarantee a return.
 
-The payee commitment prevents a signed redemption from being *redirected* to someone else. It does not prevent
-competing redemptions. A pool holding its own redemption of a coin that has just been redeemed in another pool's block
-could gain by replacing that block with one containing its own redemption. The cap is therefore the main limit on
-reorganization incentives created by competing redemptions.
+When a redemption requires a successfully verified signature, the payee commitment prevents it from being
+*redirected* to someone else. It does not prevent competing redemptions. A pool holding its own redemption of a coin
+that has just been redeemed in another pool's block could gain by replacing that block with one containing its own
+redemption. The cap is therefore the main limit on reorganization incentives created by competing redemptions.
 
 Competition between quantum operators gives more pools access to redemption opportunities, but it also makes
 redemption time-sensitive, which favors pools that find blocks often. The net effect on centralization is uncertain.
@@ -445,9 +446,10 @@ a sunset-valid spend or, once redeemable, by a redemption.
   output with an unrevealed key cannot be redeemed until its owner reveals it. Its owner keeps the rescue protocol;
   proofs based on hashes remain secure against quantum attacks. If the owner instead signs a redemption, the public key
   becomes visible, and any remainder is then exposed like any other.
-* **Outputs that need no signature are harmless to include.** Some legacy scripts, such as hash locks or
-  anyone-can-spend outputs, need no signature. Such outputs follow the sunset proposal's own rules, and their spends
-  are sunset-valid. PWLR adds redemption from `H_redeem` as a further option. Because no signature covers the payee of
+* **Outputs that need no verified signature are harmless to include.** Some legacy scripts, such as hash locks,
+  anyone-can-spend outputs or scripts satisfiable with a non-verifying signature, need no verified signature. Such
+  outputs follow the sunset proposal's own rules when their spends are sunset-valid. PWLR adds redemption from
+  `H_redeem` as a further option when a spend is not sunset-valid. Because no verified signature covers the payee of
   such a redemption, anyone who sees it can substitute a different payee commitment.
 
 ### Owners who still hold their keys
@@ -461,8 +463,8 @@ owner can still redeem them by partnering with a miner:
 2. The pool confirms it in a block it mines and pays the owner an agreed share of the redeemed amount.
 
 The original spending conditions still apply, so a timelocked output can be redeemed only after its timelock has
-expired. Because each redemption spends the previous remainder, an owner can sign a whole chain of redemptions in
-advance, committed to one pool, which confirms one per block it mines.
+expired. If the copied script has no relative timelock, an owner can sign a whole chain of redemptions in advance,
+committed to one pool, which confirms one per block it mines. A relative timelock applies again to every remainder.
 
 Revealing the public key in the first redemption exposes the remainder to quantum key derivation. A quantum operator
 could then race the owner for later portions. Owners should therefore redeem promptly once they start.
@@ -481,9 +483,9 @@ a key to a restricted UTXO, or able to satisfy a restricted script that needs no
 naming any payee, relaying them would let an attacker cause miners to produce invalid blocks. Ordinary fee-based
 replacement also gives no sensible way to choose between competing redemptions of the same coin.
 
-Relaying redemptions would also bring no benefit. Each redemption names a single payee, and only the miner controlling
-that payee can confirm it, so the key holder must already be dealing with that miner. Delivering the transaction
-directly avoids any change to mempool, fee-ranking or replacement rules.
+Relaying redemptions would also bring no benefit. Any miner may confirm one, but only the payee's controller, or a miner
+with an arrangement with it, receives the block reward. The key holder therefore already has to arrange delivery.
+Doing so directly avoids any change to mempool, fee-ranking or replacement rules.
 
 ### Why the payee must be a post-quantum output
 
@@ -499,24 +501,25 @@ spend.
 
 ## Backward Compatibility
 
-Compared with today's consensus rules, the sunset together with PWLR only adds restrictions: after `H_sunset`,
-restricted UTXOs can be spent only through sunset-valid spends or redemption transactions, and blocks containing a
-redemption must meet the coinbase rule. It is therefore a soft fork relative to the current rules, whether deployed
-with the sunset proposal or as a separate soft fork.
+Compared with today's consensus rules, a sunset that includes PWLR only adds restrictions: after `H_sunset`, restricted
+UTXOs can be spent only through sunset-valid spends or redemption transactions, and blocks containing a redemption
+must meet the coinbase rule. The combined rules are therefore a soft fork relative to today's rules.
 
-Compared with [BIP 361][bip361] Phase B alone, PWLR is less restrictive, because it permits redemptions that Phase B
-would reject. It must therefore be adopted before Phase B takes effect (see [Activation](#activation)).
+PWLR cannot be added by soft fork after the sunset proposal's rules have activated. Relative to those rules it is less
+restrictive: its output exemption permits legacy remainder outputs forbidden by Phase A, and its redemption path
+permits spends forbidden by Phase B. It must be part of the consensus rules that implement the sunset (see
+[Activation](#activation)).
 
 Wallets and nodes that do not implement PWLR are not affected before `H_sunset`. After `H_sunset`, owners of restricted
 UTXOs remain subject to the sunset proposal's own rules and may also use redemption when eligible.
 
 ## Security Considerations
 
-* **Fee sniping and reorganizations.** Because the coinbase must pay everything to the committed payee, a rival miner
-  cannot capture a published redemption by copying it into a replacement block. A rival holding its own competing
-  redemption of the same coin can still gain by replacing the block (see
-  [Competing redemptions](#competing-redemptions)), and the cap is the main limit on that incentive. Incentives
-  across several consecutive blocks need analysis.
+* **Fee sniping and reorganizations.** When a verified signature binds the payee, a rival miner cannot capture a
+  published redemption by copying it into a replacement block. Without such a signature, the payee commitment can be
+  replaced. A rival holding its own competing redemption of the same coin can also gain by replacing the block (see
+  [Competing redemptions](#competing-redemptions)), and the cap is the main limit on that incentive. Incentives across
+  several consecutive blocks need analysis.
 * **Mining centralization.** See [Mining centralization](#mining-centralization) below.
 * **Front-running rescue.** After `H_redeem`, a miner may prefer a redemption paying up to `CAP_h` over a conflicting
   rescue-protocol transaction paying an ordinary fee. PWLR adds no priority rule; the first confirmed spend wins.
@@ -555,18 +558,18 @@ It does not follow, however, that quantum operators would deal only with large p
   better return. A smaller pool can compete by offering the operator a larger share of the proceeds.
 * **Deals do not need to be exclusive.** Each redemption transaction spends a different UTXO. An operator holding keys
   for many restricted UTXOs can sign different transactions for different pools' payee scripts at once, and each pool
-  can confirm only its own. Because only one redemption fits in a block, an operator working with a single
-  pool can redeem only in that pool's blocks. Dealing with many pools lets it use more of the available slots, which
-  rewards working with small pools.
+  receives the reward only from transactions naming its payee. Any miner may confirm any transaction, but an operator
+  working with one pool normally redeems only in that pool's blocks. Dealing with many pools lets it use more of the
+  available slots, which rewards working with small pools.
 
 Three factors push back toward large pools and need further analysis:
 
 * **Competition between quantum operators.** Once more than one party can derive the same keys, rival operators race
   to redeem the same UTXOs, and redemption becomes time-sensitive. In that race, a pool that finds blocks more often has
   an advantage.
-* **Trust and counterparty risk.** Because of the payee commitment, a leaked redemption cannot be taken by another
-  miner. A pool can, however, delay including it or fail to pay the operator its agreed share. Operators may prefer a
-  few large, well-known counterparties.
+* **Trust and counterparty risk.** If a verified signature binds the payee, a leaked redemption cannot be redirected
+  by another miner. A pool can, however, delay including it or fail to pay the operator its agreed share. Operators may
+  prefer a few large, well-known counterparties.
 * **Pools that pay miners directly.** Some decentralized pools pay their miners directly from the coinbase, using many
   payout scripts. The rule that every coinbase output must pay the single payee script prevents such pools from
   including redemptions at all. Redemption revenue would then go only to pools that hold miners' funds, which is a
@@ -598,15 +601,14 @@ For P2PK outputs, PWLR is an alternative to Hourglass. It takes Hourglass V2's l
 its starting point: it is PWLR's initial cap. PWLR differs in three ways:
 
 * it applies to P2PK outputs from `H_sunset` and to every other legacy output from `H_redeem`, not only to P2PK;
-* redeemed value **must** go to the miner of the block, through the coinbase, rather than to an output of the
-  spender's choosing; and
+* redeemed value becomes a fee, and every satoshi claimed by the coinbase **must** go to the redemption's payee rather
+  than to an output of the spender's choosing; and
 * the cap halves as value is redeemed.
 
 ## Open Questions
 
 * The cap parameters `CAP_MAX` and `R_HALF`, and the grace period `GRACE`.
-* Whether the authors of BIP 361 would adopt PWLR as part of Phase B, or whether it should proceed as a separate soft
-  fork.
+* Whether the authors of BIP 361 would adopt PWLR in the consensus rules that implement its phases.
 * Whether output types other than P2PK for which no rescue protocol is possible should also be redeemable from
   `H_sunset`.
 * Fee sniping and reorganization incentives, including cumulative rewards across multiple blocks.
@@ -635,14 +637,18 @@ A reference model of the PWLR rules, with test vectors, is in the [bip-pwlr](bip
   hand from this specification.
 
 The model is not a node implementation. It does not validate legacy scripts, signatures or rescue protocols. Each input
-states whether its legacy spending conditions are satisfied, whether it is a sunset-valid spend, whether it is a
-Taproot input, and the sighash type of each signature, with empty signatures recorded as null. It also uses a
-placeholder definition of a post-quantum output, since that is set by the sunset proposal. A full node implementation
-depends on the sunset proposal and its post-quantum output types being implemented first.
+states whether its current legacy spending conditions are satisfied, whether it is a sunset-valid spend, whether it is
+a Taproot input, and the sighash type of each successfully verified signature. Empty and non-verifying signatures are
+omitted. It also uses a placeholder definition of a post-quantum output, since that is set by the sunset proposal. A
+full node implementation depends on the sunset proposal and its post-quantum output types being implemented first.
 
 ## Changelog
 
 * __0.13.0__ (2026-12-06):
+    * Require PWLR to be deployed with the sunset's consensus rules, and correct its composition with Hourglass.
+    * Classify sunset-valid spends before redemptions, and apply block rules and `R` only to redemptions.
+    * Apply every active script rule and restrict sighash types only for successfully verified signatures.
+    * Correct coinbase underclaims, P2PK timing, relative timelocks and who may confirm a redemption.
     * Rename the retained path to "sunset-valid spend" and clarify that PWLR never invalidates it.
     * Exempt redemption outputs from Phase A, and specify sighash and payee-commitment encoding byte-for-byte.
     * Correct the cap floor, sunset-era comparison, first-century throughput and related rationale.

@@ -7,9 +7,12 @@ implementation. Two things are stand-ins:
 * Legacy script, signature and sunset-rule validation is not performed.
   Each input states whether its original legacy spending conditions are
   satisfied (`script_valid`), whether it is a sunset-valid spend under the
-  sunset proposal's rules (`sunset_valid`), and which sighash types its
-  signatures use (`sighash_types`). The model checks only the PWLR-specific requirement that
-  every signature commits to all outputs.
+  sunset proposal's rules (`sunset_valid`), and the sighash type of each
+  signature that verified successfully (`sighash_types`). `None` represents
+  an empty or unverified signature, including a tapscript signature for an
+  unknown public-key type, and is ignored. The model checks only the
+  PWLR-specific requirement that every successfully verified signature
+  commits to all outputs.
 * What counts as a post-quantum output is defined by the sunset proposal PWLR
   is deployed with. As a placeholder, this model treats a witness version 3
   output with a 32-byte program (OP_3 <32 bytes>) as post-quantum.
@@ -29,8 +32,10 @@ CAP_MAX = 100_000_000                 # 1 BTC, in satoshis
 R_HALF = 1_000_000 * 100_000_000      # 1,000,000 BTC, in satoshis
 GRACE = 262_800                       # blocks from H_sunset to H_redeem (~5 years)
 
+# Verified 64-byte Schnorr signatures use DEFAULT; verified 65-byte Schnorr
+# and ECDSA signatures use the sighash type in their last byte.
 SIGHASH_DEFAULT = 0x00                # Taproot key-path or script-path default
-SIGHASH_ALL = 0x01
+SIGHASH_ALL = 0x01                    # Commits to all outputs
 
 OP_RETURN = 0x6A
 OP_PUSHDATA1 = 0x4C
@@ -58,6 +63,7 @@ class Coin:
 class TxIn:
     script_valid: bool = True
     sunset_valid: bool = False
+    # Sighash type per successfully verified signature; None is ignored.
     sighash_types: List[Optional[int]] = field(default_factory=lambda: [SIGHASH_ALL])
     taproot: bool = False
 
@@ -157,8 +163,8 @@ def check_transaction(tx: Tx, height: int, h_sunset: int,
         # PWLR does not affect this transaction. Ordinary rules apply.
         return TxResult(True, "ok-not-redemption", fee=fee)
 
-    # Every restricted input is sunset-valid: the sunset proposal's rules
-    # govern it, and PWLR adds nothing.
+    # A sunset-valid spend is never a redemption, even if its outputs have the
+    # redemption form, so it does not count toward R or trigger block rules.
     if all(tx.inputs[i].sunset_valid for i in restricted):
         return TxResult(True, "ok-sunset", fee=fee)
 
